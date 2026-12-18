@@ -60,7 +60,7 @@ The **संस्कृतम्** button always appears when you select text o
    ```sh
    launchctl setenv OLLAMA_ORIGINS "chrome-extension://*"
    ```
-   then quit Ollama from the menu bar and open it again. (Or run it in Docker, below.)
+   then quit Ollama from the menu bar and open it again.
 3. In settings choose **Ollama**, click **Load installed** and pick your model.
 
 Click **Check connection** in settings: it says exactly what's wrong (bad key, model not available, Ollama not running, extension not allowed, model not downloaded) and how to fix it. Then use **Test it**.
@@ -106,26 +106,12 @@ Gemini runs wait 4.5 s between calls to stay inside free-tier limits.
 Full per-task results: [RESULTS.md](RESULTS.md)
 <!-- RESULTS:END -->
 
-### Docker (optional)
-```sh
-docker compose up -d ollama                     # Ollama for the extension at localhost:11434, extension already allowed
-docker compose --profile bench run --rm bench   # downloads OLLAMA_MODEL, then runs the full benchmark
-```
-On a Mac, Docker can't use the Apple GPU, so Ollama in Docker is CPU-only and noticeably slower than the Ollama app. Quit the Ollama app first (both use port 11434).
-
 ## Demo video
 **How I built Sanskritam** (2 min, with voice-over): a walkthrough of the extension and how it works under the hood.
 
 [![How I built Sanskritam](docs/how-i-built-sanskritam.jpg)](docs/how-i-built-sanskritam.mp4)
 
 ▶️ [Watch the video](docs/how-i-built-sanskritam.mp4)
-
-To record your own: `npm run demo` serves a sample article at <http://localhost:8080>. See [VIDEO.md](VIDEO.md) for the shot list.
-
-## Audio
-Pronunciation uses the browser's built-in speech voices. It picks a Sanskrit voice first, then Hindi, then Marathi or Nepali. If none of these is installed, listening exercises are replaced with reading ones automatically. To turn audio on, add a Hindi voice in your OS:
-- **macOS:** System Settings → Accessibility → Spoken Content → System voice → Manage Voices → Hindi (Lekha)
-- **Windows:** Settings → Time & language → Speech → Add voices
 
 ## Adding content
 All course content is in `lessons.js`. Add an object to `COURSE` with:
