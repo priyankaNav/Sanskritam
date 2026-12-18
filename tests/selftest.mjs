@@ -6,8 +6,9 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { startMock, requests } from './mock-llm.mjs';
-import { translate, validateTranslation, partialField, diagnose } from '../llm.js';
+import { translate, validateTranslation, partialField, diagnose, assessPronunciation, validatePronunciation } from '../llm.js';
 import { runBench, writeReport } from '../bench/lib.mjs';
+import { createVoice, speakCloned } from '../voice.js';
 
 const { server, url } = await startMock();
 const gem = { provider: 'gemini', geminiKey: 'test-key', geminiModel: 'gemini-3.1-flash-lite', geminiBase: url };
@@ -112,6 +113,32 @@ try {
   assert.match(table, /gemini: `gemini-3\.1-flash-lite` \| 100% \| 67% \/ 100% \|/);
   assert.match(table, /ollama: `qwen2\.5:7b` \| 100% \|/);
   ok('benchmark runs on two models and writes the results table');
+  // 15. Speak exercise: Gemini hears the recording; the reply is validated and retried once.
+  const b64 = (t) => Buffer.from(t).toString('base64');
+  const word = { sa: 'नमस्ते', tr: 'namaste', en: 'hello', kind: 'words' };
+  const good = await assessPronunciation(gem, { target: word, audio: b64('OK') });
+  assert.equal(good.ok, true); assert.equal(good.attempts, 1); assert.equal(good.result.verdict, 'correct'); assert.equal(good.result.score, 92);
+  const near = await assessPronunciation(gem, { target: word, audio: b64('CLOSE') });
+  assert.equal(near.result.verdict, 'close'); assert.equal(near.result.words[0].ok, false);
+  const retried = [];
+  const fixed = await assessPronunciation(gem, { target: word, audio: b64('BADPRON') }, { onRetry: (e) => retried.push(...e) });
+  assert.equal(fixed.ok, true); assert.equal(fixed.attempts, 2); assert.match(retried.join(' '), /verdict: "correct" needs a score of 80-100, got 30/);
+  assert.deepEqual(validatePronunciation({ heard: 'x', heard_tr: 'नम', score: 150, verdict: 'loud', words: [], tip: '' }, word).length, 1);
+  assert.ok(validatePronunciation({ heard: 'namaste', heard_tr: 'नम', score: 90, verdict: 'correct', words: [], tip: '' }, word).length >= 3);
+  await assert.rejects(assessPronunciation({ ...gem, geminiKey: '' }, { target: word, audio: b64('OK') }), (e) => /Gemini API key/.test(e.message) && /Settings/.test(e.hint));
+  ok('speak: Gemini scores the recording; a reply that breaks the rules is retried once; no key → clear message');
+  // 16. Sarvam AI: clone a voice from a clip, then read a translation aloud in it.
+  const sv = { sarvamKey: 'sarvam-test', sarvamBase: url };
+  const wav = new Uint8Array([...Buffer.from('RIFF'), 0, 0, 0, 0, ...Buffer.from('WAVEfmt ')]);
+  const made = await createVoice(sv, { wav, name: 'My voice' });
+  assert.equal(made.voiceId, 'voice_mock_1'); assert.match(made.referenceText, /संस्कृत/);
+  const said = await speakCloned({ ...sv, voiceId: made.voiceId }, 'सत्यमेव जयते।');
+  assert.equal(Buffer.from(said.audio, 'base64').toString(), 'RIFF-mock-audio:सत्यमेव जयते।');
+  assert.match(requests.at(-1).msgs[0].text, /^SARVAM hi-IN /);
+  await assert.rejects(speakCloned({ ...sv, sarvamKey: 'wrong', voiceId: made.voiceId }, 'x'), (e) => e.status === 403 && /Sarvam API key/.test(e.hint));
+  await assert.rejects(speakCloned({ ...sv, voiceId: 'gone' }, 'x'), (e) => /Create your voice again/.test(e.hint));
+  await assert.rejects(speakCloned({ ...sv }, 'x'), (e) => /Create your voice/.test(e.hint));
+  ok('voice: clone a voice with Sarvam AI, read text in it (hi-IN); bad key or missing voice → clear message');
   console.log(`\nAll ${n} checks passed.\n\n${table}(mock data, not real model results)`);
 } finally {
   server.close();

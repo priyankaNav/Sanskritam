@@ -21,7 +21,7 @@
 
     <!-- ============ Learn (the lesson course) ============ -->
     <section class="pane on" data-pane="learn">
-      <iframe id="learnFrame" class="learn" src="popup.html" title="Sanskrit lessons"></iframe>
+      <iframe id="learnFrame" class="learn" src="popup.html" title="Sanskrit lessons" allow="microphone"></iframe>
     </section>
 
     <!-- ============ Chat ============ -->
@@ -118,6 +118,31 @@
           <div class="acts"><button class="b sm" id="copyReq">Copy</button></div>
           <small class="help">The first request for the text in the Translate box (API key hidden).</small>
           <pre id="preview" class="code out"></pre>
+        </div>
+      </details>
+
+      <div class="group-h">Voice</div>
+      <details class="fold" data-fold="voice">
+        <summary><span class="ft">Voice (Sarvam AI)</span><span class="fm" id="fmVoice"></span></summary>
+        <div class="fb">
+          <label>Sarvam API key
+            <input id="sarvamKey" type="password" placeholder="Paste your Sarvam API key" autocomplete="off" spellcheck="false">
+            <small>Get one at dashboard.sarvam.ai → Key Management. It is stored only in this browser.</small>
+          </label>
+          <div id="voiceHave" class="voice-box" hidden>
+            <div class="sum ok" id="voiceSum"></div>
+            <div class="row"><button type="button" class="b" id="voiceTest">🔊 Test</button><button type="button" class="b" id="voiceRedo">Record again</button><button type="button" class="b" id="voiceDelete">Delete voice</button></div>
+          </div>
+          <div id="voiceMake" class="voice-box">
+            <small class="help">Clone your own voice: in a quiet room, read this aloud at a normal pace (about 15 seconds).</small>
+            <div class="passage deva" id="passage"></div>
+            <div class="row"><button type="button" class="b" id="voiceRec">🎤 Record</button><span class="sum" id="recSum"></span></div>
+            <audio id="recPlay" controls hidden></audio>
+            <label class="tick"><input type="checkbox" id="voiceConsent"> <span>This is my own voice, and I agree to Sarvam AI creating a voice clone from this recording.</span></label>
+            <div class="row"><button type="button" class="b" id="voiceCreate" disabled>Create my voice</button><span class="sum" id="createSum"></span></div>
+          </div>
+          <label class="tick"><input type="checkbox" id="autoRead"> <span>Read every translation aloud in my voice
+            <small>Tap 🔊 on a translation or on any word to hear it again.</small></span></label>
         </div>
       </details>
 

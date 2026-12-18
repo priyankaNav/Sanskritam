@@ -527,3 +527,99 @@ export async function diagnose(cfgIn, { fromExtension = false } = {}) {
   }
   return { ok: checks.every((c) => c.ok), checks };
 }
+
+/* ------------------------------------------------------------------ */
+/* Speak exercise: Gemini listens to a recording and checks it          */
+/* ------------------------------------------------------------------ */
+export const PRON_SCHEMA = {
+  type: 'object',
+  properties: {
+    heard: { type: 'string', description: 'What the learner actually said, in Devanagari. Empty if nothing intelligible.' },
+    heard_tr: { type: 'string', description: 'The same in IAST transliteration.' },
+    score: { type: 'integer', description: '0-100: how close the pronunciation is to the target.' },
+    verdict: { type: 'string', enum: ['correct', 'close', 'incorrect', 'silent'] },
+    words: {
+      type: 'array', maxItems: 16,
+      items: {
+        type: 'object',
+        properties: { target: { type: 'string' }, heard: { type: 'string' }, ok: { type: 'boolean' } },
+        required: ['target', 'heard', 'ok'],
+      },
+    },
+    tip: { type: 'string', description: 'One short, friendly, specific tip in English.' },
+  },
+  required: ['heard', 'heard_tr', 'score', 'verdict', 'words', 'tip'],
+};
+
+export const PRON_PROMPT = `You are a patient Sanskrit pronunciation coach. You will hear a learner trying to say a Sanskrit letter, word or sentence. Listen carefully and compare what they actually said with the target.
+- heard: what you actually heard, in Devanagari ("" if there is no speech).
+- heard_tr: the same in IAST.
+- score: 0-100 for how close the pronunciation is to the target. Vowel length (a/ā, i/ī, u/ū), aspiration (k/kh, g/gh…), retroflex vs dental (ṭ/t, ḍ/d, ṇ/n), the three sibilants (ś/ṣ/s), visarga (ḥ) and anusvāra (ṃ) all matter.
+- verdict: "correct" = clearly the target (score 80 or more); "close" = recognisable with small errors (score 50-79); "incorrect" = a different word, or badly off (score below 50); "silent" = no speech, only noise (score 0).
+- words: one entry per word of the target, in order: the target word, what you heard for it, and ok true/false. For a single letter or word, one entry.
+- tip: one short, encouraging, specific tip in English (25 words at most), naming the sound to fix. If it was correct, say what was good.
+Judge pronunciation only. Do not penalise a regional accent, speed or a pause between words.`;
+
+const PRON_BANDS = { correct: [80, 100], close: [50, 79], incorrect: [0, 49], silent: [0, 0] };
+
+// Schema check plus checks a schema can't express: score range, verdict matches score, scripts.
+export function validatePronunciation(obj, target = {}) {
+  const errs = validateSchema(obj, PRON_SCHEMA);
+  if (errs.length) return errs;
+  if (obj.score < 0 || obj.score > 100) errs.push('$.score: must be between 0 and 100');
+  const band = PRON_BANDS[obj.verdict];
+  if (band && (obj.score < band[0] || obj.score > band[1])) errs.push(`$.verdict: "${obj.verdict}" needs a score of ${band[0]}-${band[1]}, got ${obj.score}`);
+  if (obj.verdict !== 'silent' && obj.heard && !DEVANAGARI.test(obj.heard)) errs.push('$.heard: must be Devanagari');
+  if (DEVANAGARI.test(obj.heard_tr)) errs.push('$.heard_tr: must be IAST (Latin letters), not Devanagari');
+  const n = String(target.sa || '').trim().split(/\s+/).filter(Boolean).length;
+  if (obj.verdict !== 'silent' && n && obj.words.length === 0) errs.push('$.words: needs one entry per target word');
+  if (n && obj.words.length > n + 3) errs.push(`$.words: the target has ${n} word(s), got ${obj.words.length} entries`);
+  return errs;
+}
+
+export function pronRequest(cfgIn, messages) {
+  const cfg = { ...DEFAULTS, ...cfgIn };
+  const model = cfg.geminiModel;
+  const generationConfig = { responseMimeType: 'application/json', responseSchema: toGeminiSchema(PRON_SCHEMA), temperature: 0 };
+  if (/^gemini-2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  return {
+    url: `${cfg.geminiBase.replace(/\/$/, '')}/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
+    body: { systemInstruction: { parts: [{ text: PRON_PROMPT }] }, contents: messages, generationConfig },
+  };
+}
+
+// target: { sa, tr, en, kind }; audio: base64 WAV (16 kHz mono). Returns { ok, result, attempts, errors, latencyMs, usage }.
+export async function assessPronunciation(cfgIn, { target, audio, mime = 'audio/wav' }, hooks = {}) {
+  const cfg = { ...DEFAULTS, ...cfgIn };
+  if (!cfg.geminiKey) {
+    const e = new Error('Speaking exercises need a Gemini API key.');
+    e.hint = 'Add a free Gemini API key in Settings → Model provider.';
+    throw e;
+  }
+  const what = target.kind === 'letters' ? 'letter' : target.kind === 'sentences' ? 'sentence' : 'word';
+  const ask = `Target ${what}: ${target.sa} (${target.tr})${target.en ? `, meaning "${target.en}"` : ''}.\nThe recording is the learner trying to say it. Check the pronunciation.`;
+  const messages = [{ role: 'user', parts: [{ text: ask }, { inline_data: { mime_type: mime, data: audio } }] }];
+  const t0 = Date.now();
+  let usage = null, errors = [];
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const req = pronRequest(cfg, messages);
+    const json = await withBusyRetries(async () => {
+      const res = await fetch(req.url, { method: 'POST', signal: hooks.signal, headers: req.headers, body: JSON.stringify(req.body) });
+      if (!res.ok) throw await httpError(res, 'gemini');
+      return res.json();
+    }, { provider: 'gemini', signal: hooks.signal, onWait: hooks.onWait, baseMs: cfg.busyBaseMs });
+    const u = json.usageMetadata;
+    if (u) usage = { in: (usage?.in || 0) + (u.promptTokenCount || 0), out: (usage?.out || 0) + (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) };
+    const raw = (json.candidates?.[0]?.content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join('');
+    const parsed = parseReply(raw);
+    errors = parsed.errors.length ? parsed.errors : validatePronunciation(parsed.value, target);
+    if (!errors.length) return { ok: true, result: parsed.value, attempts: attempt, errors: [], latencyMs: Date.now() - t0, usage };
+    if (attempt === 2) break;
+    hooks.onRetry?.(errors);
+    // One retry: show the model its reply and exactly what was wrong (the audio stays in the first message).
+    messages.push({ role: 'model', parts: [{ text: raw || '(empty reply)' }] });
+    messages.push({ role: 'user', parts: [{ text: `Your reply failed validation:\n- ${errors.join('\n- ')}\nReturn the corrected JSON only, matching the schema.` }] });
+  }
+  return { ok: false, result: null, attempts: 2, errors, latencyMs: Date.now() - t0, usage };
+}

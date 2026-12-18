@@ -27,7 +27,7 @@ export function startMock(port = 0) {
   return new Promise((resolve) => {
   const server = http.createServer(async (req, res) => {
   let body = ''; for await (const c of req) body += c;
-  const j = body ? JSON.parse(body) : {};
+  let j = {}; try { j = body ? JSON.parse(body) : {}; } catch { /* multipart form (Sarvam) */ }
   log.push({ url: req.url, origin: req.headers.origin });
   if (req.url === '/__log') { res.end(JSON.stringify({ log, requests: requests.map((r) => r.msgs[0].text) })); return; }
   if (req.url === '/api/version') { res.end('{"version":"0.12.3"}'); return; }
@@ -48,6 +48,40 @@ export function startMock(port = 0) {
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
     for (const c of chunks(text)) { res.write(JSON.stringify({ message: { role: 'assistant', content: c }, done: false }) + '\n'); await sleep(25); }
     res.end(JSON.stringify({ done: true, prompt_eval_count: 210, eval_count: 95 }) + '\n'); return;
+  }
+  // Sarvam AI voice cloning (multipart form bodies).
+  if (req.url === '/voices/create' || req.url === '/voices/clone' || req.url.startsWith('/voices/delete/')) {
+    if (req.headers['api-subscription-key'] !== 'sarvam-test') { res.writeHead(403); res.end('{"error":{"message":"Invalid API key"}}'); return; }
+    if (req.url.startsWith('/voices/delete/')) { res.end('{"ok":true}'); return; }
+    const field = (name) => (new RegExp(`name="${name}"[^\\r\\n]*\\r\\n(?:[^\\r\\n]+\\r\\n)*\\r\\n([\\s\\S]*?)\\r\\n--`).exec(body) || [])[1];
+    if (req.url === '/voices/create') {
+      if (!/name="file"; filename="reference\.wav"/.test(body) || !body.includes('RIFF') || !field('name')) { res.writeHead(400); res.end('{"error":{"message":"file and name are required"}}'); return; }
+      res.end(JSON.stringify({ data: { voice_id: 'voice_mock_1', reference_text: 'नमस्ते। आज हम संस्कृत पढ़ेंगे।' } })); return;
+    }
+    const vid = field('voice_id'), text = field('text');
+    if (vid !== 'voice_mock_1') { res.writeHead(404); res.end('{"error":{"message":"voice not found"}}'); return; }
+    if (!text) { res.writeHead(400); res.end('{"error":{"message":"text is required"}}'); return; }
+    requests.push({ msgs: [{ role: 'user', text: `SARVAM ${field('language_code')} ${text}` }] });
+    res.end(JSON.stringify({ request_id: 'req_1', audio: Buffer.from(`RIFF-mock-audio:${text}`).toString('base64') })); return;
+  }
+  // Speak exercise: non-streaming generateContent with an audio part. The audio data picks the answer:
+  // "BADPRON" → the first reply breaks a rule (verdict/score mismatch), the retry is fine; "CLOSE" → a near miss.
+  const pm = req.url.match(/^\/v1beta\/models\/([^:]+):generateContent$/);
+  if (pm) {
+    if (req.headers['x-goog-api-key'] !== 'test-key') { res.writeHead(400); res.end('{"error":{"message":"API key not valid."}}'); return; }
+    const parts = j.contents[0].parts;
+    const audio = parts.find((x) => x.inline_data)?.inline_data;
+    const gc = j.generationConfig || {};
+    if (!audio || gc.responseSchema?.properties?.score?.type !== 'INTEGER') { res.writeHead(400); res.end('{"error":{"message":"bad pronunciation request"}}'); return; }
+    const target = (/Target \w+: (.+?) \(/.exec(parts[0].text) || [])[1] || '';
+    const marker = Buffer.from(audio.data, 'base64').toString();
+    const words = target.split(/\s+/).filter(Boolean).map((w) => ({ target: w, heard: w, ok: true }));
+    let obj = { heard: target, heard_tr: 'mock', score: 92, verdict: 'correct', words, tip: 'Clear vowels, well done.' };
+    if (marker === 'CLOSE') obj = { ...obj, score: 55, verdict: 'close', words: words.map((w, i) => (i ? w : { ...w, heard: 'नमसते', ok: false })), tip: 'Make the s in namaste a bit longer.' };
+    if (marker === 'BADPRON' && j.contents.length === 1) obj = { ...obj, score: 30 };
+    requests.push({ msgs: [{ role: 'user', text: parts[0].text }] });
+    res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(obj) }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 320, candidatesTokenCount: 60 } }));
+    return;
   }
   const m = req.url.match(/^\/v1beta\/models\/([^:]+):streamGenerateContent\?alt=sse$/);
   if (m) {

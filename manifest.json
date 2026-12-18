@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sanskritam — Learn Sanskrit",
   "short_name": "Sanskrit",
-  "version": "1.4.3",
+  "version": "1.6.0",
   "description": "Bite-sized, game-like Sanskrit lessons, plus: select any text on a web page and translate it to Sanskrit with Gemini or a local Ollama model.",
   "action": {
     "default_title": "Open Sanskritam (side panel)",
@@ -35,6 +35,7 @@
   "host_permissions": [
     "<all_urls>",
     "https://generativelanguage.googleapis.com/*",
+    "https://api.sarvam.ai/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
   ],

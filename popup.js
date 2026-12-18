@@ -14,7 +14,7 @@ const PASS_MARK = 0.8; // 80% to skip ahead
 const defaults = () => ({
   xp: 0, streak: 0, lastActive: null, dailyXp: 0, dailyDate: null, dailyGoal: 20,
   hearts: MAX_HEARTS, heartsTs: Date.now(), units: {}, weak: {}, seen: {},
-  sound: true, reminders: true, lessons: 0, bestStreak: 0, voiceName: '', speechRate: 0.85,
+  sound: true, reminders: true, lessons: 0, bestStreak: 0, voiceName: '', speechRate: 0.85, noSpeakUntil: 0,
 });
 const Store = {
   async load() {
@@ -143,6 +143,7 @@ function distractors(it, get, n = 3) {
 }
 
 function makeEx(type, it) {
+  if (type === 'speak' && !speakAvailable()) type = it.unit.kind === 'sentences' ? 'build_sa' : 'type';
   if (type === 'listen' && !VOICE) type = 'select';
   if (type.startsWith('build') && it.unit.kind !== 'sentences') type = 'reverse';
   if (type === 'type' && it.unit.kind === 'sentences') type = 'build_sa';
@@ -168,10 +169,10 @@ function buildLesson(ui) {
   const items = shuffle(unit.items);
   const review = ITEMS.filter((x) => x.ui < ui && level(x.unit) > 0);
   const plan = unit.kind === 'sentences'
-    ? ['select', 'build_en', 'build_sa', 'build_en', 'reverse', 'build_sa', 'build_en', 'build_sa', 'select']
+    ? ['select', 'build_en', 'build_sa', 'build_en', 'reverse', 'build_sa', 'build_en', 'speak', 'select']
     : lvl === 0
-      ? ['select', 'reverse', 'select', 'listen', 'reverse', 'type', 'select', 'listen', 'type']
-      : ['reverse', 'listen', 'type', 'select', 'type', 'listen', 'reverse', 'type', 'select'];
+      ? ['select', 'reverse', 'select', 'listen', 'reverse', 'type', 'speak', 'listen', 'type']
+      : ['reverse', 'listen', 'speak', 'select', 'type', 'listen', 'reverse', 'speak', 'select'];
   const queue = [];
   let i = 0;
   plan.forEach((type, n) => {
@@ -189,7 +190,7 @@ function buildPractice() {
   const pool = practicePool();
   const weak = Object.entries(S.weak).filter(([k, v]) => v > 0 && byKey[k]).sort((a, b) => b[1] - a[1]).map(([k]) => byKey[k]);
   const chosen = uniq([...weak.slice(0, 6), ...shuffle(pool)]).slice(0, 8);
-  const types = ['select', 'reverse', 'type', 'listen', 'build_en', 'build_sa'];
+  const types = ['select', 'reverse', 'type', 'listen', 'build_en', 'build_sa', 'speak'];
   return shuffle(chosen.map((it) => makeEx(pick(types), it)));
 }
 
@@ -229,7 +230,8 @@ function startQuiz(ti) {
 function nextEx() {
   if (!L.queue.length) return finish();
   L.cur = L.queue.shift();
-  L.phase = 'answer'; L.sel = null; L.tiles = []; L.matched = []; L.mSel = null; L.mBad = null; L.typed = '';
+  stopRec(true);
+  L.phase = 'answer'; L.sel = null; L.tiles = []; L.matched = []; L.mSel = null; L.mBad = null; L.typed = ''; L.rec = { state: 'idle', tries: 0 };
   L.isNew = !!(L.quiz === null && L.cur.it && L.cur.type === 'select' && !S.seen[L.cur.it.key]);
   if (L.cur.it) S.seen[L.cur.it.key] = 1;
   if (L.cur.type === 'match') {
@@ -238,7 +240,7 @@ function nextEx() {
   view = 'lesson';
   render();
   const ex = L.cur;
-  if (ex.type === 'listen' || (ex.type === 'select' && ex.it.unit.kind !== 'sentences')) {
+  if (ex.type === 'listen' || ex.type === 'speak' || (ex.type === 'select' && ex.it.unit.kind !== 'sentences')) {
     setTimeout(() => { if (L && L.cur === ex) speak(ex.it.sa); }, 250);
   }
   const ta = $('.type-in'); if (ta) ta.focus();
@@ -248,7 +250,7 @@ function canCheck() {
   const ex = L.cur;
   if (ex.type === 'type') return L.typed.trim().length > 0;
   if (ex.type.startsWith('build')) return L.tiles.length > 0;
-  if (ex.type === 'match') return false;
+  if (ex.type === 'match' || ex.type === 'speak') return false; // graded when the recording has been checked
   return L.sel !== null;
 }
 
@@ -533,6 +535,8 @@ function vLesson() {
       <div class="qcard">${spk(ex.it.sa)}<span class="deva ${ex.it.sa.length > 6 ? 'mid' : 'big'}">${esc(ex.it.sa)}</span></div>
       <textarea class="type-in" placeholder="Type the transliteration…" ${locked ? 'disabled' : ''} spellcheck="false">${esc(L.typed)}</textarea>
       <div class="note">Diacritics are optional: “aa” or “a” for ā, “sh” or “s” for ś/ṣ.</div>`;
+  } else if (ex.type === 'speak') {
+    body = vSpeak(ex, spk, locked);
   } else if (ex.type === 'match') {
     const cell = (it, side) => {
       const done = L.matched.includes(it.key);
@@ -555,7 +559,7 @@ function vLesson() {
 
   let foot;
   if (L.phase === 'answer') {
-    foot = ex.type === 'match' ? '' :
+    foot = ex.type === 'match' || ex.type === 'speak' ? '' :
       `<div class="foot"><button class="btn" data-act="check" ${canCheck() ? '' : 'disabled'}>Check</button></div>`;
   } else {
     const ok = L.phase === 'right';
@@ -565,6 +569,7 @@ function vLesson() {
       if (it.unit.kind === 'letters') detail = `<span class="deva">${esc(it.sa)}</span> = <b>${esc(it.tr)}</b> · ${esc(it.hint)}`;
       else if (ex.type === 'build_sa') detail = `<span class="deva">${esc(it.sa)}</span>${ok ? ' · word order is free in Sanskrit!' : ''}`;
       else detail = `<span class="deva">${esc(it.sa)}</span> (${esc(it.tr)}) = ${esc(it.en)}`;
+      if (ex.type === 'speak' && L.rec.result) detail += ` · your score: <b>${L.rec.result.score}/100</b>`;
     }
     const praise = pick(['Excellent!', 'Great job!', 'Nicely done!', 'साधु! (Well done!)', 'Correct!']);
     foot = `<div class="foot ${ok ? 'ok' : 'bad'}"><div class="fb"><div class="icon">${ok ? '✔️' : '✖️'}</div><div>
@@ -634,6 +639,165 @@ function vNoHearts() {
     <button class="btn ghost" data-act="home">Back to path</button></div></div>`;
 }
 
+/* ---------------- Speak exercise: record, then Gemini checks it ---------------- */
+const SPEAK = { key: false };
+const speakAvailable = () => HAS_CHROME && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.MediaRecorder
+  && SPEAK.key && !(S.noSpeakUntil > Date.now());
+async function loadSpeakKey() {
+  if (!HAS_CHROME) return;
+  try { SPEAK.key = !!((await chrome.storage.local.get('ai')).ai || {}).geminiKey; } catch { SPEAK.key = false; }
+}
+if (HAS_CHROME) chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.ai) loadSpeakKey(); });
+
+let REC = null; // the recording in progress
+const MAX_REC_MS = { letters: 3000, words: 4000, sentences: 8000 };
+
+async function micState() {
+  try { return (await navigator.permissions.query({ name: 'microphone' })).state; } catch { return 'prompt'; }
+}
+// The side panel can't show Chrome's permission prompt, so the microphone is allowed once in a normal tab.
+function openMicTab() {
+  if (HAS_CHROME && chrome.tabs) chrome.tabs.create({ url: chrome.runtime.getURL('mic.html') });
+  else window.open('mic.html');
+  if (L) { L.rec = { ...L.rec, state: 'waitmic' }; render(); }
+  watchMic();
+}
+async function watchMic() {
+  try {
+    const st = await navigator.permissions.query({ name: 'microphone' });
+    st.onchange = () => { if (st.state === 'granted' && L && L.cur && L.cur.type === 'speak' && L.rec.state === 'waitmic') { L.rec = { ...L.rec, state: 'idle' }; render(); } };
+  } catch { /* permissions API missing */ }
+}
+
+async function startRec() {
+  const ex = L.cur;
+  const state = await micState();
+  if (state === 'prompt') return openMicTab();
+  if (state === 'denied') { L.rec = { ...L.rec, state: 'nomic' }; return render(); }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    L.rec = { ...L.rec, state: e.name === 'NotAllowedError' ? 'nomic' : 'error', error: e.name === 'NotAllowedError' ? '' : `Microphone error: ${e.message}` };
+    return render();
+  }
+  if (!L || L.cur !== ex) { stream.getTracks().forEach((t) => t.stop()); return; }
+  const rec = new MediaRecorder(stream);
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    if (!rec.discard) finishRec(ex, new Blob(chunks, { type: rec.mimeType || 'audio/webm' }));
+  };
+  REC = { rec, timer: setTimeout(() => stopRec(), MAX_REC_MS[ex.it.unit.kind] || 5000) };
+  rec.start();
+  L.rec = { ...L.rec, state: 'recording', error: '' };
+  render();
+}
+function stopRec(discard = false) {
+  if (!REC) return;
+  clearTimeout(REC.timer);
+  REC.rec.discard = discard;
+  if (REC.rec.state !== 'inactive') REC.rec.stop();
+  REC = null;
+  if (!discard && L) { L.rec = { ...L.rec, state: 'checking' }; render(); }
+}
+
+async function finishRec(ex, blob) {
+  if (!L || L.cur !== ex) return;
+  L.rec = { ...L.rec, state: 'checking' }; render();
+  let out;
+  try {
+    const wav = await toWav16k(blob);
+    if (wav.peak < 0.02 || wav.seconds < 0.25) {
+      L.rec = { ...L.rec, state: 'error', error: 'I couldn’t hear anything. Check your microphone and speak a little louder.' };
+      return render();
+    }
+    out = await chrome.runtime.sendMessage({
+      type: 'assessSpeech', audio: wav.base64, mime: 'audio/wav',
+      target: { sa: ex.it.sa, tr: ex.it.tr, en: ex.it.en || '', kind: ex.it.unit.kind },
+    });
+  } catch (e) { out = { ok: false, error: e.message }; }
+  if (!L || L.cur !== ex) return;
+  if (!out || !out.ok) {
+    L.rec = { ...L.rec, state: 'error', error: out?.error || 'Your recording couldn’t be checked. Try again.', hint: out?.hint || '' };
+    return render();
+  }
+  const r = out.result;
+  const tries = L.rec.tries + 1;
+  const passed = r.verdict === 'correct' || (r.verdict === 'close' && r.score >= 60);
+  L.rec = { state: 'done', tries, result: r };
+  if (passed) return grade(true);
+  if (tries >= 3) return grade(false); // three tries, then it counts as a mistake
+  render();
+}
+
+// Recorded audio (webm/opus) → 16 kHz mono 16-bit WAV, trimmed and normalised, as base64.
+async function toWav16k(blob) {
+  const ctx = new OfflineAudioContext(1, 1, 16000);
+  const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+  let data = audio.getChannelData(0);
+  let peak = 0;
+  for (let i = 0; i < data.length; i++) { const v = Math.abs(data[i]); if (v > peak) peak = v; }
+  const thr = Math.max(0.01, peak * 0.06);
+  let a = 0, b = data.length - 1;
+  while (a < b && Math.abs(data[a]) < thr) a++;
+  while (b > a && Math.abs(data[b]) < thr) b--;
+  data = data.subarray(Math.max(0, a - 2400), Math.min(data.length, b + 4000));
+  const gain = peak > 0 ? Math.min(6, 0.9 / peak) : 1;
+  const bytes = new Uint8Array(44 + data.length * 2);
+  const dv = new DataView(bytes.buffer);
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) bytes[o + i] = t.charCodeAt(i); };
+  str(0, 'RIFF'); dv.setUint32(4, 36 + data.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, 16000, true); dv.setUint32(28, 32000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  str(36, 'data'); dv.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i] * gain)) * 32767, true);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return { base64: btoa(bin), peak, seconds: data.length / 16000 };
+}
+
+// "Can't speak now": no speaking exercises for 15 minutes, without losing a heart.
+function skipSpeaking() {
+  stopRec(true);
+  S.noSpeakUntil = Date.now() + 15 * 60 * 1000;
+  Store.save();
+  L.queue = L.queue.map((x) => (x.type === 'speak' ? makeEx('speak', x.it) : x));
+  L.total = Math.max(1, L.total - 1);
+  nextEx();
+}
+
+function vSpeak(ex, spk, locked) {
+  const r = L.rec || { state: 'idle', tries: 0 };
+  const sent = ex.it.unit.kind === 'sentences';
+  const left = 3 - r.tries;
+  let panel = '';
+  if (r.state === 'recording') panel = `<button class="mic on" data-act="rec" title="Stop">⏹</button><div class="mic-label">Listening… tap to stop</div>`;
+  else if (r.state === 'checking') panel = `<div class="mic busy"><span class="spin"></span></div><div class="mic-label">Checking your pronunciation…</div>`;
+  else if (r.state === 'waitmic') panel = `<div class="speak-msg">Allow the microphone in the tab that just opened, then come back here.</div><button class="mini" data-act="micAllow">Open that tab again</button>`;
+  else if (r.state === 'nomic') panel = `<div class="speak-msg bad">The microphone is blocked for Sanskritam. Allow it in Chrome’s settings (chrome://settings/content/microphone), then try again.</div><button class="mic" data-act="rec">🎤</button>`;
+  else {
+    let card = '';
+    if (r.state === 'error') card = `<div class="speak-msg bad">${esc(r.error)}${r.hint ? `<br><small>${esc(r.hint)}</small>` : ''}</div>`;
+    if (r.state === 'done' && r.result) {
+      const x = r.result;
+      card = `<div class="pron ${x.verdict}">
+        <div class="pron-head"><span class="pron-score"><b>${x.score}</b>/100</span><span class="pron-bar"><i style="width:${x.score}%"></i></span></div>
+        <div class="pron-heard">I heard: <span class="deva">${esc(x.heard || '—')}</span>${x.heard_tr ? ` <i>${esc(x.heard_tr)}</i>` : ''}</div>
+        ${x.words.length > 1 ? `<div class="pron-words">${x.words.map((w) => `<span class="pw ${w.ok ? 'ok' : 'no'}"><span class="deva">${esc(w.target)}</span>${w.ok ? '' : ` → <span class="deva">${esc(w.heard || '?')}</span>`}</span>`).join('')}</div>` : ''}
+        <div class="pron-tip">💡 ${esc(x.tip)}</div></div>`;
+    }
+    const again = r.state === 'done' || r.state === 'error';
+    panel = `${card}${locked ? '' : `<button class="mic" data-act="rec" title="Record">🎤</button>
+      <div class="mic-label">${again ? (r.state === 'done' ? `Try again · ${left} ${left === 1 ? 'try' : 'tries'} left` : 'Try again') : 'Tap, then say it'}</div>`}`;
+  }
+  return `<div class="prompt">Say this out loud</div>
+    <div class="qcard">${spk(ex.it.sa)}<span class="deva ${sent || ex.it.sa.length > 6 ? 'mid' : 'big'}">${esc(ex.it.sa)}<span class="sub">${esc(ex.it.tr)}${ex.it.en ? ` · ${esc(ex.it.en)}` : ''}</span></span></div>
+    <div class="speak-area">${panel}</div>
+    ${locked ? '' : '<div class="speak-skip"><button class="link" data-act="skipSpeak">Can’t speak now</button></div>'}`;
+}
+
 /* ---------------- events ---------------- */
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
@@ -651,7 +815,10 @@ document.addEventListener('click', (e) => {
     case 'quiz': startQuiz(jumpTarget); break;
     case 'retry': startQuiz(+el.dataset.u); break;
     case 'home': L = null; view = 'learn'; render(); break;
-    case 'quit': L = null; view = 'learn'; Store.save(); render(); break;
+    case 'quit': stopRec(true); L = null; view = 'learn'; Store.save(); render(); break;
+    case 'rec': if (L && L.phase === 'answer') (REC ? stopRec() : startRec()); break;
+    case 'micAllow': openMicTab(); break;
+    case 'skipSpeak': skipSpeaking(); break;
     case 'say': speak(el.dataset.t, el.dataset.slow === '1'); break;
     case 'opt': if (L.phase === 'answer') { L.sel = L.cur.options[+el.dataset.i]; render(); if (L.cur.type !== 'listen') speakIfDeva(L.sel); } break;
     case 'check': check(); break;
@@ -724,6 +891,7 @@ document.addEventListener('keydown', (e) => {
 if (window.top !== window) document.documentElement.classList.add('embedded');
 (async () => {
   S = await Store.load();
+  await loadSpeakKey();
   pickVoice();
   tickState();
   render();

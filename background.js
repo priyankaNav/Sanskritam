@@ -1,6 +1,7 @@
 // Service worker: streak badge on the toolbar icon, an evening reminder,
 // and the "translate selection to Sanskrit" feature (context menu + streaming).
-import { translate, DEFAULTS, checkReply } from './llm.js';
+import { translate, DEFAULTS, checkReply, assessPronunciation } from './llm.js';
+import { VOICE_DEFAULTS, createVoice, speakCloned, deleteVoice } from './voice.js';
 
 const dayStr = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -80,6 +81,10 @@ chrome.notifications.onClicked.addListener(() => {
 });
 
 /* ---------------- translate selection ---------------- */
+const voiceCache = new Map(); // text → audio, so replaying a translation or a word costs nothing
+async function getVoiceSettings() {
+  return { ...VOICE_DEFAULTS, ...((await chrome.storage.local.get('voice')).voice || {}) };
+}
 async function getAiSettings() {
   return { ...DEFAULTS, ...((await chrome.storage.local.get('ai')).ai || {}) };
 }
@@ -122,6 +127,41 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === 'openOptions') openPanel({ tabId: sender.tab?.id, windowId: sender.tab?.windowId });
   if (msg?.type === 'translateInPanel') { // the संस्कृतम् button on a page
     translateInSidePanel(msg.text, sender.tab, msg).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg?.type === 'assessSpeech') { // Speak exercise in the lessons: Gemini listens to the recording
+    getAiSettings()
+      .then((cfg) => assessPronunciation(cfg, msg))
+      .then((out) => sendResponse(out), (e) => sendResponse({ ok: false, error: e.message, hint: e.hint || '' }));
+    return true;
+  }
+  // Sarvam AI cloned voice: create it, read text aloud in it, delete it.
+  if (msg?.type === 'voiceCreate') {
+    getVoiceSettings()
+      .then((v) => createVoice({ ...v, sarvamKey: msg.sarvamKey || v.sarvamKey }, { wav: Uint8Array.from(atob(msg.audio), (c) => c.charCodeAt(0)), name: msg.name }))
+      .then((out) => sendResponse({ ok: true, ...out }), (e) => sendResponse({ ok: false, error: e.message, hint: e.hint || '' }));
+    return true;
+  }
+  if (msg?.type === 'voiceSpeak') {
+    getVoiceSettings()
+      .then(async (v) => {
+        const key = `${v.voiceId}|${msg.text}`;
+        if (!voiceCache.has(key)) {
+          const out = await speakCloned(v, msg.text);
+          voiceCache.set(key, out.audio);
+          if (voiceCache.size > 60) voiceCache.delete(voiceCache.keys().next().value);
+        }
+        return { ok: true, audio: voiceCache.get(key), mime: 'audio/wav' };
+      })
+      .then(sendResponse, (e) => sendResponse({ ok: false, error: e.message, hint: e.hint || '' }));
+    return true;
+  }
+  if (msg?.type === 'voiceDelete') {
+    getVoiceSettings().then((v) => deleteVoice(v)).then(() => sendResponse({ ok: true }), (e) => sendResponse({ ok: false, error: e.message, hint: e.hint || '' }));
+    return true;
+  }
+  if (msg?.type === 'hasGeminiKey') {
+    getAiSettings().then((cfg) => sendResponse({ ok: !!cfg.geminiKey }));
     return true;
   }
   if (msg?.type === 'checkReply') { // hand-off editor on web pages: validate what the person typed

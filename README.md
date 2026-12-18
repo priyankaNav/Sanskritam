@@ -20,6 +20,7 @@ select any text on any web page and get it in Sanskrit, streamed live, with tran
   - Listening
   - Transliteration typing (diacritics optional)
   - Match the pairs
+  - Speaking: tap 🎤 and say the letter, word or sentence. Gemini listens and gives a score out of 100, what it heard, which words were off and a tip. The reply must match a JSON schema and is retried once if it doesn't. Needs a Gemini key; **Can't speak now** skips speaking for 15 minutes. The first time, a tab asks for microphone access.
   - Sentence building with word tiles, both English→Sanskrit and Sanskrit→English. Any word order is accepted, because Sanskrit word order is free.
 - **Game mechanics:**
   - XP and a daily XP goal
@@ -36,6 +37,8 @@ select any text on any web page and get it in Sanskrit, streamed live, with tran
 Select text on a page, then either click the **संस्कृतम्** button that appears, or right-click → **Translate “…” to Sanskrit**.
 This opens Chrome's **side panel** and translates the selection there (each selection is added to the chat, labelled with the page it came from). Only on a Chrome too old for side panels does a small popup appear next to the text instead.
 The translation streams in as it arrives, then shows the IAST transliteration, a literal back-translation, each word with its meaning (tap to hear it), and a short grammar note.
+
+**Hear it in your own voice (Sarvam AI):** in Settings → Voice, paste a [Sarvam AI](https://dashboard.sarvam.ai) API key, read the short passage aloud (about 15 seconds), confirm it is your own voice, and click **Create my voice**. Sarvam's Instant Voice Cloning makes a voice from that clip, and every translation is then read aloud in it automatically; tap 🔊 on a translation or a word to hear it again. Without a cloned voice, 🔊 uses the browser's voice.
 
 ### Side panel
 Everything lives in Chrome's side panel, docked on the right and full height. Clicking the toolbar icon opens it. It has three tabs:

@@ -1,5 +1,6 @@
 // Side panel / settings page: chat-style translator, editable request JSON, and provider settings.
 import { DEFAULTS, SCHEMA, SYSTEM_PROMPT, listOllamaModels, partialField, diagnose, previewRequest, checkSchemaDefinition, checkReply } from './llm.js';
+import { VOICE_DEFAULTS, CLONE_PASSAGE, MAX_CLIP_SECONDS } from './voice.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -130,7 +131,7 @@ $('copyReq').addEventListener('click', () => navigator.clipboard.writeText($('pr
 /* ---------------- settings tab ---------------- */
 document.addEventListener('change', (e) => {
   if (e.target.name === 'provider') { toggleGroups(); $('checks').hidden = true; $('checkSum').textContent = ''; }
-  if (e.target.closest('[data-pane="settings"]')) save();
+  if (e.target.closest('[data-pane="settings"]') && !e.target.closest('[data-fold="voice"]')) save();
 });
 FIELDS.forEach((f) => $(f).addEventListener('input', saveSoon));
 
@@ -265,6 +266,7 @@ function finish(card, out) {
     handoff(card, out);
   } else renderResult(card, r);
   finishMeta(card, out, status, tokens, r);
+  if (out.ok && r && typeof r.sanskrit === 'string' && voice.voiceId && voice.autoRead) speak(r.sanskrit, { auto: true });
   if (stick) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
@@ -367,7 +369,25 @@ function extraFields(r, skip) {
 }
 
 /* ---------------- audio ---------------- */
-function speak(text) {
+let player = null;
+async function speak(text, { auto = false } = {}) {
+  if (voice.voiceId && voice.sarvamKey) {
+    try {
+      const out = await chrome.runtime.sendMessage({ type: 'voiceSpeak', text });
+      if (!out?.ok) throw Object.assign(new Error(out?.error || 'No audio'), { hint: out?.hint });
+      speechSynthesis.cancel(); if (player) player.pause();
+      player = new Audio(`data:${out.mime};base64,${out.audio}`);
+      await player.play();
+      return;
+    } catch (e) {
+      if (e.name === 'NotAllowedError') { if (auto) toast('Tap 🔊 to hear it'); return; }
+      toast(e.name === 'NotSupportedError' ? 'Couldn’t play the audio from Sarvam.' : (e.hint || e.message));
+      if (auto) return; // reading aloud automatically only uses your voice
+    }
+  } else if (auto) return;
+  browserSpeak(text);
+}
+function browserSpeak(text) {
   const vs = speechSynthesis.getVoices().filter((v) => /^(sa|hi|mr|ne)\b/i.test(v.lang));
   const v = vs.find((x) => /^sa/i.test(x.lang)) || vs.find((x) => /natural|neural|premium|enhanced|google/i.test(x.name)) || vs[0];
   const u = new SpeechSynthesisUtterance(v && !/^sa/i.test(v.lang) ? text.replace(/ः/g, 'ह') : text);
@@ -375,6 +395,123 @@ function speak(text) {
   u.rate = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 thread.addEventListener('click', (e) => { const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); });
+
+/* ---------------- voice (Sarvam AI cloned voice) ---------------- */
+let voice = { ...VOICE_DEFAULTS };
+let clip = null, recording = null, redo = false, deleteArmed = false;
+async function loadVoice() {
+  voice = { ...VOICE_DEFAULTS, ...((await chrome.storage.local.get('voice')).voice || {}) };
+  $('sarvamKey').value = voice.sarvamKey;
+  $('autoRead').checked = voice.autoRead;
+  $('passage').textContent = CLONE_PASSAGE;
+  refreshVoice();
+}
+async function saveVoice() { await chrome.storage.local.set({ voice }); refreshVoice(); }
+let voiceT;
+function refreshVoice() {
+  const have = !!voice.voiceId;
+  $('voiceHave').hidden = !have;
+  $('voiceMake').hidden = have && !redo;
+  $('voiceSum').textContent = have ? `✓ Translations are read aloud in your cloned voice (${voice.voiceName || 'My voice'}).` : '';
+  setMeta('fmVoice', have ? 'Your cloned voice' : voice.sarvamKey ? 'No voice yet' : 'Browser voice', have);
+  $('voiceCreate').disabled = !(clip && $('voiceConsent').checked && voice.sarvamKey);
+  $('voiceDelete').textContent = deleteArmed ? 'Click again to delete' : 'Delete voice';
+}
+const note = (id, text, cls = '') => { $(id).textContent = text; $(id).className = `sum ${cls}`; };
+$('sarvamKey').addEventListener('input', () => { voice.sarvamKey = $('sarvamKey').value.trim(); clearTimeout(voiceT); voiceT = setTimeout(saveVoice, 350); refreshVoice(); });
+$('autoRead').addEventListener('change', () => { voice.autoRead = $('autoRead').checked; saveVoice(); });
+$('voiceConsent').addEventListener('change', refreshVoice);
+
+async function micState() {
+  try { return (await navigator.permissions.query({ name: 'microphone' })).state; } catch { return 'prompt'; }
+}
+$('voiceRec').addEventListener('click', async () => {
+  if (recording) return stopClip();
+  const st = await micState();
+  // The side panel can't show Chrome's permission prompt, so the microphone is allowed once in a tab.
+  if (st === 'prompt') { chrome.tabs.create({ url: chrome.runtime.getURL('mic.html') }); return note('recSum', 'Allow the microphone in the new tab, then press Record again.'); }
+  if (st === 'denied') return note('recSum', 'The microphone is blocked. Allow it at chrome://settings/content/microphone.', 'bad');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); } catch (e) { return note('recSum', `Microphone error: ${e.message}`, 'bad'); }
+  const rec = new MediaRecorder(stream);
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    try {
+      const w = await toWav(new Blob(chunks, { type: rec.mimeType || 'audio/webm' }), 24000);
+      if (w.peak < 0.02) { clip = null; note('recSum', 'I couldn’t hear anything. Check your microphone.', 'bad'); }
+      else if (w.seconds < 6) { clip = null; note('recSum', `Only ${w.seconds.toFixed(1)} s: please read the whole passage (10–15 s).`, 'bad'); }
+      else {
+        clip = w;
+        $('recPlay').src = URL.createObjectURL(new Blob([w.bytes], { type: 'audio/wav' })); $('recPlay').hidden = false;
+        note('recSum', `${w.seconds.toFixed(1)} s recorded. Listen back, then create your voice.`, 'ok');
+      }
+    } catch (e) { clip = null; note('recSum', `Couldn’t read the recording: ${e.message}`, 'bad'); }
+    refreshVoice();
+  };
+  const t0 = Date.now();
+  rec.start();
+  recording = { rec, stop: setTimeout(stopClip, MAX_CLIP_SECONDS * 1000), tick: setInterval(() => note('recSum', `● Recording… ${Math.floor((Date.now() - t0) / 1000)} s of ${MAX_CLIP_SECONDS} · click Stop when done`), 250) };
+  $('voiceRec').textContent = '⏹ Stop';
+});
+function stopClip() {
+  if (!recording) return;
+  clearTimeout(recording.stop); clearInterval(recording.tick);
+  if (recording.rec.state !== 'inactive') recording.rec.stop();
+  recording = null;
+  $('voiceRec').textContent = '🎤 Record again';
+}
+$('voiceCreate').addEventListener('click', async () => {
+  if (!clip) return;
+  $('voiceCreate').disabled = true; note('createSum', 'Creating your voice…');
+  if (voice.voiceId) await chrome.runtime.sendMessage({ type: 'voiceDelete' }).catch(() => {}); // replace the old voice
+  const out = await chrome.runtime.sendMessage({ type: 'voiceCreate', audio: clip.base64, name: 'Sanskritam - my voice', sarvamKey: voice.sarvamKey }).catch((e) => ({ ok: false, error: e.message }));
+  if (!out?.ok) { note('createSum', `${out?.error || 'Failed'}${out?.hint ? ` ${out.hint}` : ''}`, 'bad'); refreshVoice(); return; }
+  Object.assign(voice, { voiceId: out.voiceId, voiceName: 'My voice', autoRead: true });
+  $('autoRead').checked = true; $('voiceConsent').checked = false; $('recPlay').hidden = true;
+  clip = null; redo = false; note('createSum', ''); note('recSum', ''); $('voiceRec').textContent = '🎤 Record';
+  await saveVoice();
+  toast('Your voice is ready');
+  speak('नमस्ते। संस्कृतं पठामः।');
+});
+$('voiceTest').addEventListener('click', () => speak('नमस्ते। संस्कृतं पठामः। सत्यमेव जयते।'));
+$('voiceRedo').addEventListener('click', () => { redo = true; refreshVoice(); });
+$('voiceDelete').addEventListener('click', async () => {
+  if (!deleteArmed) { deleteArmed = true; refreshVoice(); setTimeout(() => { deleteArmed = false; refreshVoice(); }, 4000); return; }
+  deleteArmed = false;
+  const out = await chrome.runtime.sendMessage({ type: 'voiceDelete' }).catch((e) => ({ ok: false, error: e.message }));
+  if (!out?.ok) toast(out?.hint || out?.error || 'Could not delete the voice');
+  voice.voiceId = ''; voice.voiceName = '';
+  await saveVoice();
+  toast('Voice deleted');
+});
+
+// Recording → mono 16-bit WAV at `rate` Hz, silence trimmed, as bytes and base64.
+async function toWav(blob, rate) {
+  const ctx = new OfflineAudioContext(1, 1, rate);
+  const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+  let data = audio.getChannelData(0);
+  let peak = 0;
+  for (let i = 0; i < data.length; i++) { const v = Math.abs(data[i]); if (v > peak) peak = v; }
+  const thr = Math.max(0.01, peak * 0.05);
+  let a = 0, b = data.length - 1;
+  while (a < b && Math.abs(data[a]) < thr) a++;
+  while (b > a && Math.abs(data[b]) < thr) b--;
+  data = data.subarray(Math.max(0, a - rate * 0.2), Math.min(data.length, b + rate * 0.3));
+  const gain = peak > 0 ? Math.min(4, 0.9 / peak) : 1;
+  const bytes = new Uint8Array(44 + data.length * 2);
+  const dv = new DataView(bytes.buffer);
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) bytes[o + i] = t.charCodeAt(i); };
+  str(0, 'RIFF'); dv.setUint32(4, 36 + data.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  str(36, 'data'); dv.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i] * gain)) * 32767, true);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return { bytes, base64: btoa(bin), peak, seconds: data.length / rate };
+}
 
 /* ---------------- text selected on a web page ---------------- */
 // The background stores the selection in session storage when it opens this panel.
@@ -392,6 +529,7 @@ chrome.storage.onChanged.addListener((ch, area) => { if (area === 'session' && c
 
 /* ---------------- boot ---------------- */
 await load();
+await loadVoice();
 await takePending();
 $('send').disabled = true;
 // Opening the panel from the toolbar icon shows the lessons; selections from a page switch to Translate.

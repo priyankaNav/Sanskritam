@@ -184,3 +184,8 @@ input:focus { border-color: var(--gold); }
 .fm.on { color: var(--gold-tx); }
 .fb { display: grid; gap: 8px; padding: 0 12px 12px; }
 .fb .acts { justify-content: flex-end; }
+
+/* Voice (Sarvam AI) */
+.voice-box { display: grid; gap: 8px; padding: 10px; border: 1px dashed var(--line); border-radius: 12px; }
+.passage { padding: 10px 12px; border-radius: 10px; background: var(--deep); border: 1px solid var(--line); font-size: 16px; line-height: 1.6; color: var(--ink); user-select: text; }
+#recPlay { width: 100%; height: 34px; }
