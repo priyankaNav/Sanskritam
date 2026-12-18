@@ -149,3 +149,6 @@ Sentences can include `alt` for other accepted English translations.
 - `fonts/`: Noto Sans Devanagari (SIL Open Font License), bundled so the script looks the same everywhere
 
 Progress is saved locally with `chrome.storage.local`.
+
+## License
+MIT. See [LICENSE](LICENSE).

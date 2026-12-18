@@ -2,7 +2,8 @@
   "name": "sanskritam",
   "private": true,
   "type": "module",
-  "description": "Sa\u1e43sk\u1e5btam: learn Sanskrit + translate any web page to Sanskrit",
+  "description": "Saṃskṛtam: learn Sanskrit + translate any web page to Sanskrit",
+  "license": "MIT",
   "scripts": {
     "test": "node tests/selftest.mjs",
     "bench": "node bench/run-all.mjs",
