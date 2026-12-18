@@ -89,16 +89,15 @@ const sec = (ms) => (ms == null ? '–' : `${(ms / 1000).toFixed(2)} s`);
 const usd = (x) => (x == null ? 'price not set' : x === 0 ? '$0' : `$${x < 0.01 ? x.toFixed(5) : x.toFixed(4)}`);
 
 export function summaryTable(runs) {
-  let md = `| Model | Success | Valid JSON (1st try) | Valid JSON (after retry) | Retries | Median latency | p95 latency | Median first token | Tokens in / out | Cost (this run) | Paid-tier equivalent |
-|---|---|---|---|---|---|---|---|---|---|---|
+  let md = `| Model | Success | Valid JSON (1st try / after retry) | Median latency | Cost for all tasks |
+|---|---|---|---|---|
 `;
   for (const r of runs) {
     const rows = r.rows, n = rows.length;
     const lat = rows.filter((x) => x.latencyMs != null).map((x) => x.latencyMs);
-    const ttft = rows.filter((x) => x.ttftMs != null).map((x) => x.ttftMs);
-    const tin = rows.reduce((s, x) => s + (x.usage?.in || 0), 0), tout = rows.reduce((s, x) => s + (x.usage?.out || 0), 0);
     const paid = rows.some((x) => x.usage && x.costUSD == null) ? null : rows.reduce((s, x) => s + (x.costUSD || 0), 0);
-    md += `| ${r.provider}: \`${r.model}\` | ${pct(rows.filter((x) => x.success).length, n)} | ${pct(rows.filter((x) => x.firstTryValid).length, n)} | ${pct(rows.filter((x) => x.ok).length, n)} | ${rows.filter((x) => x.attempts === 2).length} | ${sec(median(lat))} | ${sec(p95(lat))} | ${sec(median(ttft))} | ${tin} / ${tout} | ${r.provider === 'gemini' ? 'free tier: $0' : '$0 (local)'} | ${r.provider === 'gemini' ? usd(paid) : '$0'} |\n`;
+    const cost = r.provider === 'gemini' ? `${usd(paid)} (free tier: $0)` : '$0 (runs locally)';
+    md += `| ${r.provider}: \`${r.model}\` | ${pct(rows.filter((x) => x.success).length, n)} | ${pct(rows.filter((x) => x.firstTryValid).length, n)} / ${pct(rows.filter((x) => x.ok).length, n)} | ${sec(median(lat))} | ${cost} |\n`;
   }
   return md;
 }
@@ -120,8 +119,8 @@ Every reply must be JSON matching \`SCHEMA\` in \`llm.js\`; an invalid reply is 
 ${table}
 **How to read this:** *Success* = valid JSON and the Sanskrit contains the expected key-word stems.
 *Valid JSON* = the reply parses and passes the schema plus content checks (Devanagari in \`sanskrit\`, IAST in \`transliteration\`).
-Latency is wall-clock time for the whole answer, including a retry if there was one; *first token* is when streaming starts.
-Paid-tier cost uses \`PRICES\` in \`llm.js\`; Ollama runs locally, so it costs nothing per call.
+*Median latency* = wall-clock time for the whole answer, including a retry if there was one.
+*Cost* = paid-tier price of all tasks, from \`PRICES\` in \`llm.js\` (Gemini's free tier costs $0); Ollama runs locally, so it costs nothing.
 
 ## Per-task results
 `;

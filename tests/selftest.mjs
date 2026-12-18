@@ -109,7 +109,7 @@ try {
   await runBench(oll, { only: ['t01', 't13', 't20'], delay: 0, outDir: dir });
   const { table } = await writeReport({ dir, outFile: path.join(dir, 'RESULTS.md'), readme: null });
   console.log = log;
-  assert.match(table, /gemini: `gemini-3\.1-flash-lite` \| 100% \| 67% \| 100% \| 1 \|/);
+  assert.match(table, /gemini: `gemini-3\.1-flash-lite` \| 100% \| 67% \/ 100% \|/);
   assert.match(table, /ollama: `qwen2\.5:7b` \| 100% \|/);
   ok('benchmark runs on two models and writes the results table');
   console.log(`\nAll ${n} checks passed.\n\n${table}(mock data, not real model results)`);

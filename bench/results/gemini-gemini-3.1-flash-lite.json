@@ -1,7 +1,7 @@
 {
   "provider": "gemini",
   "model": "gemini-3.1-flash-lite",
-  "ranAt": "2026-12-18T20:44:18.116Z",
+  "ranAt": "2026-12-18T22:57:08.151Z",
   "rows": [
     {
       "id": "t01",
@@ -12,13 +12,13 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1240,
-      "ttftMs": 852,
+      "latencyMs": 1489,
+      "ttftMs": 1049,
       "usage": {
         "in": 302,
-        "out": 212
+        "out": 217
       },
-      "costUSD": 0.0003935,
+      "costUSD": 0.000401,
       "sanskrit": "बालकः जलं पिबति।",
       "errors": []
     },
@@ -31,14 +31,14 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1571,
-      "ttftMs": 944,
+      "latencyMs": 1433,
+      "ttftMs": 1003,
       "usage": {
         "in": 303,
-        "out": 216
+        "out": 230
       },
-      "costUSD": 0.00039975,
-      "sanskrit": "अहम् पुस्तकम् पठामि।",
+      "costUSD": 0.00042075,
+      "sanskrit": "अहं पुस्तकं पठामि।",
       "errors": []
     },
     {
@@ -50,8 +50,8 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1712,
-      "ttftMs": 1017,
+      "latencyMs": 2704,
+      "ttftMs": 2201,
       "usage": {
         "in": 304,
         "out": 262
@@ -69,13 +69,13 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1739,
-      "ttftMs": 943,
+      "latencyMs": 2152,
+      "ttftMs": 976,
       "usage": {
         "in": 304,
-        "out": 268
+        "out": 272
       },
-      "costUSD": 0.000478,
+      "costUSD": 0.000484,
       "sanskrit": "सूर्यः पूर्वस्यां दिशि उदेति।",
       "errors": []
     },
@@ -88,13 +88,13 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 2011,
-      "ttftMs": 1510,
+      "latencyMs": 1323,
+      "ttftMs": 1040,
       "usage": {
         "in": 302,
-        "out": 175
+        "out": 176
       },
-      "costUSD": 0.000338,
+      "costUSD": 0.0003395,
       "sanskrit": "बहु धन्यवादः।",
       "errors": []
     },
@@ -107,8 +107,8 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1521,
-      "ttftMs": 925,
+      "latencyMs": 1533,
+      "ttftMs": 1085,
       "usage": {
         "in": 303,
         "out": 242
@@ -126,8 +126,8 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1379,
-      "ttftMs": 1044,
+      "latencyMs": 1428,
+      "ttftMs": 986,
       "usage": {
         "in": 303,
         "out": 198
@@ -145,13 +145,13 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1232,
-      "ttftMs": 797,
+      "latencyMs": 1466,
+      "ttftMs": 969,
       "usage": {
         "in": 303,
-        "out": 218
+        "out": 217
       },
-      "costUSD": 0.00040275,
+      "costUSD": 0.00040125,
       "sanskrit": "ज्ञानं परमं धनम्।",
       "errors": []
     },
@@ -164,8 +164,8 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1410,
-      "ttftMs": 918,
+      "latencyMs": 1459,
+      "ttftMs": 1025,
       "usage": {
         "in": 305,
         "out": 204
@@ -183,13 +183,13 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1519,
-      "ttftMs": 1030,
+      "latencyMs": 2199,
+      "ttftMs": 1589,
       "usage": {
         "in": 305,
-        "out": 285
+        "out": 282
       },
-      "costUSD": 0.00050375,
+      "costUSD": 0.00049925,
       "sanskrit": "वयं श्वः नदीं गमिष्यामः।",
       "errors": []
     },
@@ -202,14 +202,14 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1622,
-      "ttftMs": 951,
+      "latencyMs": 1784,
+      "ttftMs": 1101,
       "usage": {
         "in": 305,
-        "out": 303
+        "out": 302
       },
-      "costUSD": 0.00053075,
-      "sanskrit": "रामः सीता च वनम् अगच्छताम् ।",
+      "costUSD": 0.00052925,
+      "sanskrit": "रामः सीता च वनं अगच्छताम् ।",
       "errors": []
     },
     {
@@ -221,13 +221,13 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1317,
-      "ttftMs": 775,
+      "latencyMs": 25610,
+      "ttftMs": 6052,
       "usage": {
         "in": 303,
-        "out": 268
+        "out": 262
       },
-      "costUSD": 0.00047775,
+      "costUSD": 0.00046875,
       "sanskrit": "कृपया मह्यं फलानि ददातु।",
       "errors": []
     },
@@ -240,14 +240,14 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1276,
-      "ttftMs": 895,
+      "latencyMs": 3451,
+      "ttftMs": 2972,
       "usage": {
         "in": 301,
-        "out": 213
+        "out": 207
       },
-      "costUSD": 0.00039475,
-      "sanskrit": "सत्यम् एव जयति।",
+      "costUSD": 0.00038575,
+      "sanskrit": "सत्यम् एव जयते ।",
       "errors": []
     },
     {
@@ -259,8 +259,8 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1448,
-      "ttftMs": 1049,
+      "latencyMs": 5142,
+      "ttftMs": 4748,
       "usage": {
         "in": 303,
         "out": 235
@@ -278,14 +278,14 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1777,
-      "ttftMs": 1191,
+      "latencyMs": 1810,
+      "ttftMs": 1013,
       "usage": {
         "in": 305,
-        "out": 274
+        "out": 291
       },
-      "costUSD": 0.00048725,
-      "sanskrit": "सप्त पक्षिणः वृक्षे उपविशन्ति।",
+      "costUSD": 0.00051275,
+      "sanskrit": "सप्त पक्षिणः वृक्षे तिष्ठन्ति।",
       "errors": []
     },
     {
@@ -297,14 +297,14 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 2219,
-      "ttftMs": 698,
+      "latencyMs": 4828,
+      "ttftMs": 2821,
       "usage": {
         "in": 316,
-        "out": 714
+        "out": 831
       },
-      "costUSD": 0.00115,
-      "sanskrit": "अहं प्रतिदिनं प्रातः शीघ्रं उत्तिष्ठामि, एकं जलपात्रं पिबामि, विंशति निमेषान् योगं करोमि च।",
+      "costUSD": 0.0013255,
+      "sanskrit": "अहं प्रतिदिनं प्रातः शीघ्रं उत्तिष्ठामि, जलस्य एकं चषकं पिबामि, विंशति निमेषान् यावत् योगं करोमि च।",
       "errors": []
     },
     {
@@ -316,13 +316,13 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1445,
-      "ttftMs": 1045,
+      "latencyMs": 1326,
+      "ttftMs": 969,
       "usage": {
         "in": 303,
-        "out": 240
+        "out": 233
       },
-      "costUSD": 0.00043575,
+      "costUSD": 0.00042525,
       "sanskrit": "तव नाम किम् अस्ति?",
       "errors": []
     },
@@ -335,8 +335,8 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1831,
-      "ttftMs": 1062,
+      "latencyMs": 1853,
+      "ttftMs": 1180,
       "usage": {
         "in": 307,
         "out": 332
@@ -354,14 +354,14 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1802,
-      "ttftMs": 895,
+      "latencyMs": 1740,
+      "ttftMs": 867,
       "usage": {
         "in": 306,
-        "out": 464
+        "out": 418
       },
-      "costUSD": 0.0007725,
-      "sanskrit": "अत्र नुद अस्माकं वृत्तपत्राय सदस्यतां प्राप्तुम्।",
+      "costUSD": 0.0007035,
+      "sanskrit": "अत्र नुद अस्माकं समाचारपत्राय सदस्यतां प्राप्तुम् ।",
       "errors": []
     },
     {
@@ -373,13 +373,13 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1146,
-      "ttftMs": 827,
+      "latencyMs": 20049,
+      "ttftMs": 7326,
       "usage": {
         "in": 304,
-        "out": 195
+        "out": 194
       },
-      "costUSD": 0.0003685,
+      "costUSD": 0.000367,
       "sanskrit": "सत्यमेव जयते",
       "errors": []
     },
@@ -392,13 +392,13 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1439,
-      "ttftMs": 945,
+      "latencyMs": 1207,
+      "ttftMs": 794,
       "usage": {
         "in": 304,
-        "out": 229
+        "out": 215
       },
-      "costUSD": 0.0004195,
+      "costUSD": 0.0003985,
       "sanskrit": "अहं गृहं गच्छामि।",
       "errors": []
     },
@@ -411,14 +411,14 @@
       "attempts": 1,
       "success": true,
       "missing": [],
-      "latencyMs": 1568,
-      "ttftMs": 877,
+      "latencyMs": 1733,
+      "ttftMs": 825,
       "usage": {
         "in": 305,
-        "out": 347
+        "out": 351
       },
-      "costUSD": 0.00059675,
-      "sanskrit": "अहं मम दूरभाषयन्त्रेण विद्युत्पत्रं प्रेषितवान्।",
+      "costUSD": 0.00060275,
+      "sanskrit": "अहं मम दूरभाषयन्त्रेण विद्युत्पत्रं प्रेषितवान् ।",
       "errors": []
     }
   ]

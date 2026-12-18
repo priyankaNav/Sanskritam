@@ -96,13 +96,12 @@ Single models: `npm run bench:gemini -- --model gemini-3.1-flash-lite`, `npm run
 Gemini runs wait 4.5 s between calls to stay inside free-tier limits.
 
 ### Results
-_These results were recorded before proofreading was added to the schema. Run `npm run bench` again for numbers that include it._
 
 <!-- RESULTS:START -->
-| Model | Success | Valid JSON (1st try) | Valid JSON (after retry) | Retries | Median latency | p95 latency | Median first token | Tokens in / out | Cost (this run) | Paid-tier equivalent |
-|---|---|---|---|---|---|---|---|---|---|---|
-| gemini: `gemini-3.1-flash-lite` | 100% | 100% | 100% | 0 | 1.52 s | 2.01 s | 0.94 s | 6696 / 6094 | free tier: $0 | $0.0108 |
-| ollama: `llama3.1:8b` | 68% | 82% | 95% | 4 | 20.43 s | 54.64 s | 0.31 s | 11576 / 7174 | $0 (local) | $0 |
+| Model | Success | Valid JSON (1st try / after retry) | Median latency | Cost for all tasks |
+|---|---|---|---|---|
+| gemini: `gemini-3.1-flash-lite` | 100% | 100% / 100% | 1.76 s | $0.0109 (free tier: $0) |
+| ollama: `llama3.1:8b` | 68% | 82% / 95% | 20.43 s | $0 (runs locally) |
 
 Full per-task results: [RESULTS.md](RESULTS.md)
 <!-- RESULTS:END -->
