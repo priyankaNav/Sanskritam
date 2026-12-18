@@ -113,27 +113,5 @@ Full per-task results: [RESULTS.md](RESULTS.md)
 
 ▶️ [Watch the video](docs/how-i-built-sanskritam.mp4)
 
-## Adding content
-All course content is in `lessons.js`. Add an object to `COURSE` with:
-- `kind`: `letters`, `words` or `sentences`
-- `items`: a list of `{ sa, tr, en }` (Devanagari, IAST transliteration, English)
-
-Sentences can include `alt` for other accepted English translations.
-
-## Files
-- `manifest.json`: Manifest V3, permissions: storage, alarms, notifications, contextMenus, scripting
-- `popup.html / popup.css / popup.js`: the course
-- `background.js`: streak badge, reminder, right-click menu, streaming channel for translations
-- `llm.js`: schema, validation, retry, and the Gemini and Ollama streaming clients
-- `content.js`: the selection button and translation panel on web pages
-- `options.html / options.css / options.js`: AI settings
-- `bench/`: task set, benchmark runner (`run.mjs`, `run-all.mjs`), report generator
-- `tests/`: `npm test` self-test with a mock Gemini/Ollama server
-- `demo/`: sample page for recording the video (`npm run demo`)
-- `docker-compose.yml`: optional Ollama + benchmark in Docker
-- `fonts/`: Noto Sans Devanagari (SIL Open Font License), bundled so the script looks the same everywhere
-
-Progress is saved locally with `chrome.storage.local`.
-
 ## License
 MIT. See [LICENSE](LICENSE).
