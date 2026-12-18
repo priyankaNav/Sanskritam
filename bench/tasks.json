@@ -1,0 +1,27 @@
+{
+  "about": "Baseline task set for the translate-to-Sanskrit feature. A task succeeds when the final reply is schema-valid JSON (after at most one retry) AND its 'sanskrit' field contains at least one stem from every group in 'expect'. Stems are a rough, objective check of key words, not a full judgement of translation quality.",
+  "tasks": [
+    { "id": "t01", "kind": "simple", "text": "The boy drinks water.", "expect": [["जल"], ["पिब"]] },
+    { "id": "t02", "kind": "simple", "text": "I am reading a book.", "expect": [["पुस्तक", "ग्रन्थ"], ["पठ"]] },
+    { "id": "t03", "kind": "greeting", "text": "Hello, how are you?", "expect": [["नमस्", "नमो"], ["कथ", "कुशल"]] },
+    { "id": "t04", "kind": "simple", "text": "The sun rises in the east.", "expect": [["सूर्य", "रवि", "भानु", "आदित्य"], ["पूर्व", "प्राच"]] },
+    { "id": "t05", "kind": "greeting", "text": "Thank you very much.", "expect": [["धन्यवाद", "धन्य", "कृतज्ञ"]] },
+    { "id": "t06", "kind": "simple", "text": "My mother is cooking food.", "expect": [["माता", "मातृ", "अम्बा", "जननी"], ["पच", "भोजन", "अन्न", "पाक"]] },
+    { "id": "t07", "kind": "question", "text": "Where is the temple?", "expect": [["कुत्र", "क्व"], ["मन्दिर", "मंदिर", "देवालय"]] },
+    { "id": "t08", "kind": "proverb", "text": "Knowledge is the greatest wealth.", "expect": [["विद्या", "ज्ञान"], ["धन", "वित्त"]] },
+    { "id": "t09", "kind": "simple", "text": "The elephant is walking in the forest.", "expect": [["गज", "हस्ति", "करी", "करि"], ["वन", "अरण्य", "कानन"]] },
+    { "id": "t10", "kind": "tense", "text": "We will go to the river tomorrow.", "expect": [["श्वः", "श्व"], ["नदी", "नद्या", "नदीं", "सरित"]] },
+    { "id": "t11", "kind": "names", "text": "Rama and Sita went to the forest.", "expect": [["राम"], ["सीता"], ["वन", "अरण्य", "कानन"]] },
+    { "id": "t12", "kind": "request", "text": "Please give me some fruit.", "expect": [["फल"]] },
+    { "id": "t13", "kind": "motto", "text": "Truth alone triumphs.", "expect": [["सत्य"], ["जय"]] },
+    { "id": "t14", "kind": "simple", "text": "The teacher teaches the students.", "expect": [["गुरु", "अध्यापक", "शिक्षक", "आचार्य"], ["छात्र", "शिष्य", "विद्यार्थि"]] },
+    { "id": "t15", "kind": "numbers", "text": "Seven birds are sitting on the tree.", "expect": [["सप्त"], ["खग", "पक्षि", "पक्षिण", "विहग", "शकुन"], ["वृक्ष", "तरु", "द्रुम"]] },
+    { "id": "t16", "kind": "long", "text": "Every morning I wake up early, drink a glass of water and practise yoga for twenty minutes.", "expect": [["जल"], ["योग"], ["प्रात", "प्रभात"]] },
+    { "id": "t17", "kind": "question", "text": "What is your name?", "expect": [["नाम"], ["किम्", "किं", "का", "कः", "किन्"]] },
+    { "id": "t18", "kind": "idiom", "text": "Don't worry, everything will be fine.", "expect": [] },
+    { "id": "t19", "kind": "web-noise", "text": "Click here to subscribe to our newsletter!", "expect": [] },
+    { "id": "t20", "kind": "already-sanskrit", "text": "सत्यमेव जयते", "expect": [["सत्य"], ["जय"]] },
+    { "id": "t21", "kind": "hindi-input", "text": "मैं घर जा रहा हूँ।", "expect": [["गृह", "गेह", "भवन"], ["गच्छ", "याम", "यामि"]] },
+    { "id": "t22", "kind": "modern", "text": "I sent an email from my phone.", "expect": [] }
+  ]
+}

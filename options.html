@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sanskrit translator</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <img src="icons/icon48.png" alt="" class="logo">
+      <span class="brand">Sanskritam</span>
+      <button class="pill" id="modelPill" data-tab="settings" title="Change model"></button>
+    </header>
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="learn" role="tab">Learn</button>
+      <button class="tab" data-tab="chat" role="tab">Translate</button>
+      <button class="tab" data-tab="settings" role="tab">Settings</button>
+    </nav>
+
+    <!-- ============ Learn (the lesson course) ============ -->
+    <section class="pane on" data-pane="learn">
+      <iframe id="learnFrame" class="learn" src="popup.html" title="Sanskrit lessons"></iframe>
+    </section>
+
+    <!-- ============ Chat ============ -->
+    <section class="pane" data-pane="chat">
+      <div class="thread" id="thread">
+        <div class="empty" id="empty">
+          <div class="hello deva">नमस्ते</div>
+          <p>Type any text and I'll translate it into Sanskrit, or select text on a web page and click <b class="deva">संस्कृतम्</b>.</p>
+          <div class="chips">
+            <button class="chip">The boy drinks water every morning.</button>
+            <button class="chip">Knowledge is the greatest wealth.</button>
+            <button class="chip">Where is the temple?</button>
+            <button class="chip">मैं घर जा रहा हूँ।</button>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="jump-latest" id="jumpLatest" hidden>↓ Latest</button>
+      <form class="composer" id="composer">
+        <div class="box">
+          <textarea id="input" rows="1" placeholder="Type English, Hindi or any text…" spellcheck="true"></textarea>
+          <div class="bar">
+            <span class="hint" id="hint">Enter to send · Shift+Enter for a new line</span>
+            <button type="button" class="send stop" id="stop" hidden title="Stop">■</button>
+            <button type="submit" class="send" id="send" title="Translate (Enter)">↑</button>
+          </div>
+        </div>
+        <div class="demo-flag" id="demoFlag" hidden>Demo mode: the first reply will fail validation on purpose</div>
+      </form>
+    </section>
+
+    <!-- ============ Settings (collapsible sections) ============ -->
+    <section class="pane scroll" data-pane="settings">
+      <div class="group-h">Model</div>
+      <details class="fold" data-fold="provider" open>
+        <summary><span class="ft">Model provider</span><span class="fm" id="fmProvider"></span></summary>
+        <div class="fb">
+          <div class="choice">
+            <label><input type="radio" name="provider" value="gemini"> <span><b>Google Gemini</b><small>Cloud · free tier</small></span></label>
+            <label><input type="radio" name="provider" value="ollama"> <span><b>Ollama</b><small>Local · free</small></span></label>
+          </div>
+          <div class="group" data-for="gemini">
+            <label>API key
+              <input id="geminiKey" type="password" placeholder="Paste your Gemini API key" autocomplete="off" spellcheck="false">
+              <small>Free from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Stored only in this browser.</small>
+            </label>
+            <label>Model
+              <input id="geminiModel" list="geminiModels" spellcheck="false">
+              <datalist id="geminiModels"><option value="gemini-3.1-flash-lite"><option value="gemini-3.5-flash-lite"><option value="gemini-3.8-flash"><option value="gemini-3.5-flash"></datalist>
+            </label>
+          </div>
+          <div class="group" data-for="ollama">
+            <label>Ollama URL <input id="ollamaUrl" spellcheck="false"></label>
+            <label>Model
+              <span class="row"><input id="ollamaModel" list="ollamaModels" spellcheck="false"><button type="button" id="loadModels" class="b">Load</button></span>
+              <datalist id="ollamaModels"></datalist>
+              <small>Download one first: <code>ollama pull qwen2.5:7b</code>. Allow the extension: <code>launchctl setenv OLLAMA_ORIGINS "chrome-extension://*"</code>, then restart Ollama.</small>
+            </label>
+          </div>
+          <div class="row check-row"><button type="button" id="check" class="b">Check connection</button><span id="checkSum" class="sum"></span></div>
+          <ul id="checks" class="checks" hidden></ul>
+        </div>
+      </details>
+
+      <div class="group-h">Request JSON <small>applies to the side panel and to web pages</small></div>
+      <details class="fold" data-fold="schema">
+        <summary><span class="ft">Output schema</span><span class="fm" id="fmSchema"></span></summary>
+        <div class="fb">
+          <div class="acts"><button class="b sm" id="fmtSchema">Format</button><button class="b sm" id="resetSchema">Reset</button></div>
+          <textarea id="schema" class="code" spellcheck="false" rows="16"></textarea>
+          <div class="vmsg" id="schemaMsg"></div>
+          <small class="help">The model must return JSON matching this schema. Every reply is validated against it; an invalid reply is retried once with the errors.</small>
+        </div>
+      </details>
+
+      <details class="fold" data-fold="prompt">
+        <summary><span class="ft">System prompt</span><span class="fm" id="fmPrompt"></span></summary>
+        <div class="fb">
+          <div class="acts"><button class="b sm" id="resetPrompt">Reset</button></div>
+          <textarea id="systemPrompt" class="code prose" spellcheck="false" rows="8"></textarea>
+        </div>
+      </details>
+
+      <details class="fold" data-fold="temperature">
+        <summary><span class="ft">Temperature</span><span class="fm" id="tempVal">0.2</span></summary>
+        <div class="fb">
+          <input type="range" id="temperature" min="0" max="1" step="0.05">
+          <small class="help">Lower = more consistent; higher = more varied.</small>
+        </div>
+      </details>
+
+      <details class="fold" data-fold="preview" id="previewFold">
+        <summary><span class="ft">Request preview</span><span class="fm">exact JSON sent</span></summary>
+        <div class="fb">
+          <div class="acts"><button class="b sm" id="copyReq">Copy</button></div>
+          <small class="help">The first request for the text in the Translate box (API key hidden).</small>
+          <pre id="preview" class="code out"></pre>
+        </div>
+      </details>
+
+      <div class="group-h">Testing</div>
+      <details class="fold" data-fold="demo">
+        <summary><span class="ft">Demo and testing</span><span class="fm" id="fmDemo"></span></summary>
+        <div class="fb">
+          <label class="tick"><input type="checkbox" id="simulateBadFirst"> <span>Demo: make the first reply invalid, to show the retry
+            <small>The first request sends a deliberately wrong schema, so the reply really fails validation; the retry sends the errors and the correct schema.</small></span></label>
+          <label class="tick"><input type="checkbox" id="failAll"> <span>Demo: make every reply invalid, to show the hand-off to a person
+            <small>Both requests use the wrong schema, so the retry fails too and you get an editor to fix the JSON yourself.</small></span></label>
+          <label class="tick"><input type="checkbox" id="promptOnly"> <span>Prompt only: do not send the schema to the API (real failures happen more often)
+            <small>The schema is only described in the system prompt, so the model isn't forced into the right shape.</small></span></label>
+          <small class="help">Turn these off for normal use.</small>
+        </div>
+      </details>
+    </section>
+
+    <div class="toast" id="toast" aria-live="polite"></div>
+  </div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

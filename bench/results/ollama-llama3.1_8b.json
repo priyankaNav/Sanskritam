@@ -1,0 +1,443 @@
+{
+  "provider": "ollama",
+  "model": "llama3.1:8b",
+  "ranAt": "2026-12-18T20:53:57.486Z",
+  "rows": [
+    {
+      "id": "t01",
+      "kind": "simple",
+      "text": "The boy drinks water.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": false,
+      "missing": [
+        "पिब"
+      ],
+      "latencyMs": 28731,
+      "ttftMs": 13702,
+      "usage": {
+        "in": 319,
+        "out": 219
+      },
+      "costUSD": 0,
+      "sanskrit": "कुमारः जलं पीत्वा",
+      "errors": []
+    },
+    {
+      "id": "t02",
+      "kind": "simple",
+      "text": "I am reading a book.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 17591,
+      "ttftMs": 347,
+      "usage": {
+        "in": 320,
+        "out": 264
+      },
+      "costUSD": 0,
+      "sanskrit": "मया पुस्तकं पठामि।",
+      "errors": []
+    },
+    {
+      "id": "t03",
+      "kind": "greeting",
+      "text": "Hello, how are you?",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": false,
+      "missing": [
+        "कथ|कुशल"
+      ],
+      "latencyMs": 14486,
+      "ttftMs": 295,
+      "usage": {
+        "in": 321,
+        "out": 233
+      },
+      "costUSD": 0,
+      "sanskrit": "नमस्ते किम् त्वं?",
+      "errors": []
+    },
+    {
+      "id": "t04",
+      "kind": "simple",
+      "text": "The sun rises in the east.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 14390,
+      "ttftMs": 281,
+      "usage": {
+        "in": 321,
+        "out": 227
+      },
+      "costUSD": 0,
+      "sanskrit": "पूर्वे सूर्य उदयति",
+      "errors": []
+    },
+    {
+      "id": "t05",
+      "kind": "greeting",
+      "text": "Thank you very much.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 13629,
+      "ttftMs": 299,
+      "usage": {
+        "in": 319,
+        "out": 210
+      },
+      "costUSD": 0,
+      "sanskrit": "धन्यवादं बहुधन्यम्",
+      "errors": []
+    },
+    {
+      "id": "t06",
+      "kind": "simple",
+      "text": "My mother is cooking food.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": false,
+      "missing": [
+        "पच|भोजन|अन्न|पाक"
+      ],
+      "latencyMs": 20407,
+      "ttftMs": 286,
+      "usage": {
+        "in": 320,
+        "out": 328
+      },
+      "costUSD": 0,
+      "sanskrit": "माता मया आहारं पक्वन्ति",
+      "errors": []
+    },
+    {
+      "id": "t07",
+      "kind": "question",
+      "text": "Where is the temple?",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": false,
+      "missing": [
+        "कुत्र|क्व"
+      ],
+      "latencyMs": 15494,
+      "ttftMs": 280,
+      "usage": {
+        "in": 320,
+        "out": 241
+      },
+      "costUSD": 0,
+      "sanskrit": "कोऽस्य मन्दिरम् अस्ति?",
+      "errors": []
+    },
+    {
+      "id": "t08",
+      "kind": "proverb",
+      "text": "Knowledge is the greatest wealth.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 13881,
+      "ttftMs": 294,
+      "usage": {
+        "in": 320,
+        "out": 223
+      },
+      "costUSD": 0,
+      "sanskrit": "विद्या विशिष्टा धनम्",
+      "errors": []
+    },
+    {
+      "id": "t09",
+      "kind": "simple",
+      "text": "The elephant is walking in the forest.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 15886,
+      "ttftMs": 286,
+      "usage": {
+        "in": 322,
+        "out": 249
+      },
+      "costUSD": 0,
+      "sanskrit": "हस्तिनः गच्छति वने",
+      "errors": []
+    },
+    {
+      "id": "t10",
+      "kind": "tense",
+      "text": "We will go to the river tomorrow.",
+      "ok": true,
+      "firstTryValid": false,
+      "attempts": 2,
+      "success": false,
+      "missing": [
+        "श्वः|श्व"
+      ],
+      "latencyMs": 50100,
+      "ttftMs": 305,
+      "usage": {
+        "in": 1564,
+        "out": 673
+      },
+      "costUSD": 0,
+      "sanskrit": "आस्माकं इच्छामः नदीयां प्रागेवा आगन्तुम्।",
+      "errors": []
+    },
+    {
+      "id": "t11",
+      "kind": "names",
+      "text": "Rama and Sita went to the forest.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 19856,
+      "ttftMs": 301,
+      "usage": {
+        "in": 324,
+        "out": 317
+      },
+      "costUSD": 0,
+      "sanskrit": "रामः सीतां वनम् गच्छतः",
+      "errors": []
+    },
+    {
+      "id": "t12",
+      "kind": "request",
+      "text": "Please give me some fruit.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 16242,
+      "ttftMs": 299,
+      "usage": {
+        "in": 320,
+        "out": 256
+      },
+      "costUSD": 0,
+      "sanskrit": "मे को फलं देहि",
+      "errors": []
+    },
+    {
+      "id": "t13",
+      "kind": "motto",
+      "text": "Truth alone triumphs.",
+      "ok": false,
+      "firstTryValid": false,
+      "attempts": 2,
+      "success": false,
+      "missing": [],
+      "latencyMs": 31224,
+      "ttftMs": 281,
+      "usage": {
+        "in": 1323,
+        "out": 396
+      },
+      "costUSD": 0,
+      "sanskrit": null,
+      "errors": [
+        "$.corrections[1].from: must not be empty"
+      ],
+      "raw": [
+        "{\n  \"draft\": \"satyam eva jayate\",\n  \"corrections\": [\n    {\"from\": \"t\", \"to\": \"e\", \"reason\": \"correct case ending for the word 'eva'\"},\n    {\"from\": \"r\", \"to\": \" \", \"reason\": \"sandhi: r and e combine to form a single vowel sound\"}\n  ],\n  \"sanskrit\": \"satyam eva jayate\",\n  \"transliteration\": \"Satyam Eva Jayate\",\n  \"literal\": \"Truth alone triumphs.\",\n  \"words\": [\n    {\"sa\": \"सत्यम्\", \"tr\": \"Satya\", \"en\": \"Truth\"},\n    {\"sa\": \"एव\", \"tr\": \"Eva\", \"en\": \"alone\"},\n    {\"sa\": \"जयते\", \"tr\": \"Jayate\", \"en\": \"triumphs\"}\n  ]\n}",
+        "{\n  \"draft\": \"satyam eva jayate\",\n  \"corrections\": [\n    {\"from\": \"t\", \"to\": \"e\", \"reason\": \"correct case ending for the word 'eva'\"},\n    {\"from\": \" \", \"to\": \"e\", \"reason\": \"sandhi: r and e combine to form a single vowel sound\"}\n  ],\n  \"sanskrit\": \"satyam eva jayate\",\n  \"transliteration\": \"Satyam Eva Jayate\",\n  \"literal\": \"Truth alone triumphs.\",\n  \"words\": [\n    {\"sa\": \"सत्यम्\", \"tr\": \"Satya\", \"en\": \"Truth\"},\n    {\"sa\": \"एव\", \"tr\": \"Eva\", \"en\": \"alone\"},\n    {\"sa\": \"जयते\", \"tr\": \"Jayate\", \"en\": \"triumphs\"}\n  ]\n}"
+      ]
+    },
+    {
+      "id": "t14",
+      "kind": "simple",
+      "text": "The teacher teaches the students.",
+      "ok": true,
+      "firstTryValid": false,
+      "attempts": 2,
+      "success": true,
+      "missing": [],
+      "latencyMs": 41693,
+      "ttftMs": 306,
+      "usage": {
+        "in": 1437,
+        "out": 490
+      },
+      "costUSD": 0,
+      "sanskrit": "आचार्यः शिष्यान् विद्येते",
+      "errors": []
+    },
+    {
+      "id": "t15",
+      "kind": "numbers",
+      "text": "Seven birds are sitting on the tree.",
+      "ok": true,
+      "firstTryValid": false,
+      "attempts": 2,
+      "success": true,
+      "missing": [],
+      "latencyMs": 54641,
+      "ttftMs": 364,
+      "usage": {
+        "in": 1459,
+        "out": 502
+      },
+      "costUSD": 0,
+      "sanskrit": "सप्त पक्षिणः वृक्षः स्थितिः",
+      "errors": []
+    },
+    {
+      "id": "t16",
+      "kind": "long",
+      "text": "Every morning I wake up early, drink a glass of water and practise yoga for twenty minutes.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": false,
+      "missing": [
+        "प्रात|प्रभात"
+      ],
+      "latencyMs": 67448,
+      "ttftMs": 464,
+      "usage": {
+        "in": 333,
+        "out": 663
+      },
+      "costUSD": 0,
+      "sanskrit": "प्रतिदिनं मया जागर्ति हीयते, जलस्य एकं घटं पीत्वा, योगं विंशतिम् अंशान् करोति।",
+      "errors": []
+    },
+    {
+      "id": "t17",
+      "kind": "question",
+      "text": "What is your name?",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 21690,
+      "ttftMs": 404,
+      "usage": {
+        "in": 320,
+        "out": 248
+      },
+      "costUSD": 0,
+      "sanskrit": "किम् त्वम् नामं कः?",
+      "errors": []
+    },
+    {
+      "id": "t18",
+      "kind": "idiom",
+      "text": "Don't worry, everything will be fine.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 29165,
+      "ttftMs": 397,
+      "usage": {
+        "in": 323,
+        "out": 341
+      },
+      "costUSD": 0,
+      "sanskrit": "न चिन्तयतु, सर्वम् सुखम् भविष्यति।",
+      "errors": []
+    },
+    {
+      "id": "t19",
+      "kind": "web-noise",
+      "text": "Click here to subscribe to our newsletter!",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 22975,
+      "ttftMs": 396,
+      "usage": {
+        "in": 323,
+        "out": 273
+      },
+      "costUSD": 0,
+      "sanskrit": "अत्र क्लिकेन आपत्सु निवेदनम्!",
+      "errors": []
+    },
+    {
+      "id": "t20",
+      "kind": "already-sanskrit",
+      "text": "सत्यमेव जयते",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 20444,
+      "ttftMs": 397,
+      "usage": {
+        "in": 321,
+        "out": 230
+      },
+      "costUSD": 0,
+      "sanskrit": "सत्यं एव जयते",
+      "errors": []
+    },
+    {
+      "id": "t21",
+      "kind": "hindi-input",
+      "text": "मैं घर जा रहा हूँ।",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 19118,
+      "ttftMs": 396,
+      "usage": {
+        "in": 325,
+        "out": 230
+      },
+      "costUSD": 0,
+      "sanskrit": "अहं गृहे गच्छामि",
+      "errors": []
+    },
+    {
+      "id": "t22",
+      "kind": "modern",
+      "text": "I sent an email from my phone.",
+      "ok": true,
+      "firstTryValid": true,
+      "attempts": 1,
+      "success": true,
+      "missing": [],
+      "latencyMs": 30248,
+      "ttftMs": 378,
+      "usage": {
+        "in": 322,
+        "out": 361
+      },
+      "costUSD": 0,
+      "sanskrit": "अहं इमेलं स्मार्टफ़ोनाद्वारा प्रेषितवान्",
+      "errors": []
+    }
+  ]
+}

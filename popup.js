@@ -1,5 +1,5 @@
 'use strict';
-/* Saṃskṛtam — a Duolingo-style Sanskrit trainer (popup UI).
+/* Sanskritam — a Duolingo-style Sanskrit trainer (popup UI).
    No inline handlers (MV3 CSP): everything goes through data-act delegation. */
 
 const HAS_CHROME = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
@@ -7,12 +7,14 @@ const MAX_HEARTS = 5;
 const HEART_MS = 30 * 60 * 1000; // one heart back every 30 minutes
 const MAX_LEVEL = 3;
 const LESSON_LEN = 10;
+const QUIZ_LEN = 15;
+const PASS_MARK = 0.8; // 80% to skip ahead
 
 /* ---------------- state & storage ---------------- */
 const defaults = () => ({
   xp: 0, streak: 0, lastActive: null, dailyXp: 0, dailyDate: null, dailyGoal: 20,
   hearts: MAX_HEARTS, heartsTs: Date.now(), units: {}, weak: {}, seen: {},
-  sound: true, reminders: true, lessons: 0, bestStreak: 0,
+  sound: true, reminders: true, lessons: 0, bestStreak: 0, voiceName: '', speechRate: 0.85,
 });
 const Store = {
   async load() {
@@ -37,6 +39,9 @@ let view = 'learn';
 let openUnit = null;
 let L = null;     // live lesson
 let resetArmed = false;
+let scrollTo = null;    // section to scroll into view on the next render
+let justUnlocked = null; // first unit of a section unlocked by a test
+let jumpTarget = null; // unit index of the section a learner wants to jump to
 
 function tickState() {
   const now = Date.now();
@@ -75,17 +80,40 @@ function normTr(s) {
 const normEn = (s) => s.toLowerCase().replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* ---------------- audio ---------------- */
+// Devanagari-reading voices, best first. Sanskrit voices are rare, so Hindi is the usual fallback;
+// natural / neural / premium voices sound far better than the basic built-in ones.
+let VOICES = [];
 let VOICE = null;
+const INDIC = /^(sa|hi|mr|ne)\b/i;
+function voiceScore(v) {
+  let s = /^sa/i.test(v.lang) ? 100 : /^hi/i.test(v.lang) ? 60 : 20;
+  if (/natural|neural|premium|enhanced|online|wavenet/i.test(v.name)) s += 40;
+  if (/google/i.test(v.name)) s += 30;
+  if (/compact|eloquence/i.test(v.name)) s -= 20;
+  if (!v.localService) s += 5;
+  return s;
+}
 function pickVoice() {
   const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-  VOICE = vs.find((v) => /^sa\b/i.test(v.lang)) || vs.find((v) => /^hi\b/i.test(v.lang)) ||
-          vs.find((v) => /^(mr|ne)\b/i.test(v.lang)) || null;
+  VOICES = vs.filter((v) => INDIC.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a));
+  const want = S && S.voiceName;
+  VOICE = (want && VOICES.find((v) => v.name === want)) || VOICES[0] || null;
 }
-if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = () => { const had = !!VOICE; pickVoice(); if (!had && VOICE && !L) render(); }; }
-function speak(text) {
-  if (!VOICE) return;
-  const u = new SpeechSynthesisUtterance(text.replace(/[?]/g, ''));
-  u.voice = VOICE; u.lang = VOICE.lang; u.rate = 0.75;
+if (window.speechSynthesis) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = () => { const before = VOICES.length; pickVoice(); if (VOICES.length !== before && S && !L) render(); };
+}
+// Hindi voices drop the Sanskrit visarga (ः), so spell it as the "h" sound it makes: रामः → रामह (rāmah).
+function ttsText(t) {
+  t = t.replace(/[?]/g, '');
+  if (VOICE && !/^sa/i.test(VOICE.lang)) t = t.replace(/ः/g, 'ह');
+  return t;
+}
+function speak(text, slow = false) {
+  if (!VOICE || !text) return;
+  const u = new SpeechSynthesisUtterance(ttsText(text));
+  u.voice = VOICE; u.lang = VOICE.lang;
+  u.rate = slow ? 0.5 : (S && S.speechRate) || 0.85;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 let AC;
@@ -165,12 +193,36 @@ function buildPractice() {
   return shuffle(chosen.map((it) => makeEx(pick(types), it)));
 }
 
+// Units a learner would skip by jumping to the section starting at unit `ti`.
+const skippedUnits = (ti) => COURSE.filter((u, i) => i < ti && level(u) === 0);
+const sectionNo = (ti) => uniq(COURSE.slice(0, ti + 1).map((u) => u.section)).length;
+
+function buildQuiz(ti) {
+  let units = skippedUnits(ti);
+  if (!units.length) units = COURSE.slice(0, ti);
+  const pools = units.map((u) => shuffle(u.items));
+  const picks = [];
+  for (let r = 0; picks.length < QUIZ_LEN; r++) {
+    const p = pools[r % pools.length];
+    picks.push(p[Math.floor(r / pools.length) % p.length]); // round-robin: every skipped unit is tested
+  }
+  const types = ['reverse', 'type', 'listen', 'select', 'build_en', 'build_sa'];
+  return shuffle(picks).map((it, i) => makeEx(types[i % types.length], it));
+}
+
 /* ---------------- lesson flow ---------------- */
 function startLesson(ui, practice = false) {
   tickState();
   if (!practice && S.hearts <= 0) { view = 'nohearts'; return render(); }
   const queue = practice ? buildPractice() : buildLesson(ui);
-  L = { ui, practice, queue, total: queue.length, correct: 0, mistakes: 0, firstTry: 0, phase: 'answer', cur: null, sel: null, tiles: [], matched: [], mSel: null, missed: new Set() };
+  L = { ui, practice, quiz: null, queue, total: queue.length, correct: 0, mistakes: 0, firstTry: 0, phase: 'answer', cur: null, sel: null, tiles: [], matched: [], mSel: null, missed: new Set() };
+  nextEx();
+}
+
+function startQuiz(ti) {
+  tickState();
+  const queue = buildQuiz(ti);
+  L = { ui: ti, practice: false, quiz: ti, queue, total: queue.length, correct: 0, mistakes: 0, firstTry: 0, phase: 'answer', cur: null, sel: null, tiles: [], matched: [], mSel: null, missed: new Set() };
   nextEx();
 }
 
@@ -178,7 +230,7 @@ function nextEx() {
   if (!L.queue.length) return finish();
   L.cur = L.queue.shift();
   L.phase = 'answer'; L.sel = null; L.tiles = []; L.matched = []; L.mSel = null; L.mBad = null; L.typed = '';
-  L.isNew = !!(L.cur.it && L.cur.type === 'select' && !S.seen[L.cur.it.key]);
+  L.isNew = !!(L.quiz === null && L.cur.it && L.cur.type === 'select' && !S.seen[L.cur.it.key]);
   if (L.cur.it) S.seen[L.cur.it.key] = 1;
   if (L.cur.type === 'match') {
     L.cur.left = shuffle(L.cur.items); L.cur.right = shuffle(L.cur.items);
@@ -229,9 +281,8 @@ function grade(ok) {
     L.mistakes++;
     if (key) S.weak[key] = (S.weak[key] || 0) + 2;
     const again = ex.type === 'match' ? ex : makeEx(ex.type, ex.it);
-    L.missed.add(again);
-    L.queue.push(again);
-    if (!L.practice) {
+    if (L.quiz === null) { L.missed.add(again); L.queue.push(again); }
+    if (!L.practice && L.quiz === null) {
       if (S.hearts === MAX_HEARTS) S.heartsTs = Date.now();
       S.hearts = Math.max(0, S.hearts - 1);
     }
@@ -243,15 +294,11 @@ function grade(ok) {
 }
 
 function cont() {
-  if (!L.practice && S.hearts <= 0) { L = null; view = 'nohearts'; return render(); }
+  if (!L.practice && L.quiz === null && S.hearts <= 0) { L = null; view = 'nohearts'; return render(); }
   nextEx();
 }
 
-function finish() {
-  const total = L.correct + L.mistakes;
-  const acc = total ? Math.round((L.correct / total) * 100) : 100;
-  let xp = L.practice ? 8 : 10;
-  if (L.mistakes === 0) xp += 5;
+function markActive(xp) {
   const today = dayStr();
   if (S.lastActive !== today) {
     S.streak = S.lastActive === yesterday() ? S.streak + 1 : 1;
@@ -259,14 +306,40 @@ function finish() {
   }
   S.bestStreak = Math.max(S.bestStreak || 0, S.streak);
   const goalBefore = S.dailyXp >= S.dailyGoal;
-  S.xp += xp; S.dailyXp += xp; S.lessons++;
+  S.xp += xp; S.dailyXp += xp;
+  return !goalBefore && S.dailyXp >= S.dailyGoal;
+}
+
+function finishQuiz() {
+  const score = L.correct / L.total;
+  const pct = Math.round(score * 100);
+  const passed = score >= PASS_MARK;
+  const skipped = skippedUnits(L.quiz);
+  if (passed) skipped.forEach((u) => { S.units[u.id] = 1; });
+  const xp = passed ? 20 : 5;
+  const goalHit = markActive(xp);
+  L.result = { xp, acc: pct, passed, goalHit, unlocked: skipped.length };
+  Store.save();
+  view = 'result';
+  render();
+  if (passed) { sfx.done(); confetti(); } else sfx.wrong();
+}
+
+function finish() {
+  if (L.quiz !== null) return finishQuiz();
+  const total = L.correct + L.mistakes;
+  const acc = total ? Math.round((L.correct / total) * 100) : 100;
+  let xp = L.practice ? 8 : 10;
+  if (L.mistakes === 0) xp += 5;
+  const goalHit = markActive(xp);
+  S.lessons++;
   let levelUp = false;
   if (L.practice) S.hearts = Math.min(MAX_HEARTS, S.hearts + 1);
   else {
     const u = COURSE[L.ui];
     if (level(u) < MAX_LEVEL) { S.units[u.id] = level(u) + 1; levelUp = true; }
   }
-  L.result = { xp, acc, goalHit: !goalBefore && S.dailyXp >= S.dailyGoal, levelUp };
+  L.result = { xp, acc, goalHit, levelUp };
   Store.save();
   sfx.done();
   view = 'result';
@@ -276,7 +349,7 @@ function finish() {
 
 function confetti() {
   const c = document.createElement('div'); c.className = 'confetti';
-  const colors = ['#ff9600', '#58cc02', '#1cb0f6', '#ffc800', '#ce82ff', '#ff4b4b'];
+  const colors = ['#e8b44a', '#2fbf8f', '#3aa0e0', '#8b7bd8', '#f6cf78', '#7ff0c6'];
   for (let i = 0; i < 40; i++) {
     const p = document.createElement('i');
     p.style.left = Math.random() * 100 + '%'; p.style.background = pick(colors);
@@ -293,7 +366,13 @@ function render() {
   if (view === 'lesson') app.innerHTML = vLesson();
   else if (view === 'result') app.innerHTML = vResult();
   else if (view === 'nohearts') app.innerHTML = vNoHearts();
+  else if (view === 'jump') app.innerHTML = vJump();
   else app.innerHTML = vTop() + `<main class="scroll">${({ learn: vLearn, practice: vPractice, letters: vLetters, profile: vProfile })[view]()}</main>` + vTabs();
+  if (scrollTo !== null && view === 'learn') {
+    const sec = document.querySelector(`.section[data-u="${scrollTo}"]`);
+    scrollTo = null;
+    if (sec) { sec.scrollIntoView({ block: 'start' }); return; }
+  }
   const open = $('.pop'); if (open) open.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
@@ -301,7 +380,7 @@ function streakAlive() { return S.lastActive === dayStr() || S.lastActive === ye
 
 function vTop() {
   return `<header class="topbar">
-    <div class="brand"><img src="icons/icon48.png" alt=""><span class="deva">संस्कृतम्</span></div>
+    <div class="brand"><img src="icons/icon48.png" alt=""><span class="name">Sanskritam</span></div>
     <div class="stats">
       <span class="stat fire ${S.lastActive === dayStr() ? '' : 'off'}" title="Day streak">🔥 ${streakAlive() ? S.streak : 0}</span>
       <span class="stat xp" title="Total XP">⚡ ${S.xp}</span>
@@ -331,20 +410,27 @@ function vLearn() {
     let head = '';
     if (u.section !== lastSection) {
       lastSection = u.section; sIdx++;
-      head = `${lastSection === COURSE[0].section ? '' : '</div>'}<div class="section s${sIdx}">Section ${sIdx}<small>${esc(u.section)}</small></div><div class="path">`;
+      head = `${lastSection === COURSE[0].section ? '' : '</div>'}<div class="section s${sIdx}" data-u="${i}"><div>Section ${sIdx}<small>${esc(u.section)}</small></div>${unlocked(i) ? '' : `<button class="jump" data-act="jump" data-u="${i}">Jump here?</button>`}</div><div class="path">`;
     }
     const lv = level(u), open = unlocked(i);
     const cls = !open ? 'locked' : lv >= MAX_LEVEL ? 'done' : '';
     const crowns = open ? '★'.repeat(lv) + '☆'.repeat(MAX_LEVEL - lv) : '';
     const pct = (lv / MAX_LEVEL) * 100;
-    const ring = open && lv < MAX_LEVEL && lv > 0 ? `<span class="ring" style="background:conic-gradient(#ffc800 ${pct}%, #e5e5e5 0);-webkit-mask:radial-gradient(circle, transparent 41px, #000 42px);mask:radial-gradient(circle, transparent 41px, #000 42px)"></span>` : '';
+    const ring = open && lv < MAX_LEVEL && lv > 0 ? `<span class="ring" style="background:conic-gradient(var(--gold) ${pct}%, var(--surface-2) 0);-webkit-mask:radial-gradient(circle, transparent 41px, #000 42px);mask:radial-gradient(circle, transparent 41px, #000 42px)"></span>` : '';
     const isDeva = /[ऀ-ॿ]/.test(u.icon);
     let pop = '';
     if (openUnit === i) {
       if (!open) pop = `<div class="pop locked"><h3>${esc(u.title)}</h3><p>Finish “${esc(COURSE[i - 1].title)}” to unlock this unit.</p></div>`;
-      else pop = `<div class="pop ${lv >= MAX_LEVEL ? 'done' : ''}"><h3>${esc(u.title)}</h3>
+      else {
+        const firstOfSection = i === 0 || COURSE[i - 1].section !== u.section;
+        const nextJ = firstOfSection && lv === 0
+          ? COURSE.findIndex((x, j) => j > i && x.section !== COURSE[j - 1].section && !unlocked(j)) : -1;
+        pop = `<div class="pop ${lv >= MAX_LEVEL ? 'done' : ''}">
+        ${justUnlocked === i ? `<span class="unlock-note">🎉 Section ${sectionNo(i)} unlocked</span>` : ''}<h3>${esc(u.title)}</h3>
         <p>${esc(u.subtitle)} · ${lv >= MAX_LEVEL ? 'Mastered! Replay for XP' : `Level ${lv + 1} of ${MAX_LEVEL}`}</p>
-        <button class="btn" data-act="start" data-u="${i}">${lv === 0 ? 'Start' : lv >= MAX_LEVEL ? 'Practice +10 XP' : 'Continue'}</button></div>`;
+        <button class="btn" data-act="start" data-u="${i}">${lv === 0 ? 'Start lesson' : lv >= MAX_LEVEL ? 'Practice +10 XP' : 'Continue'}</button>
+        ${nextJ >= 0 ? `<button class="btn alt" data-act="jump" data-u="${nextJ}">🚀 Test out to Section ${sectionNo(nextJ)}</button>` : ''}</div>`;
+      }
     }
     return `${head}<div class="node-wrap ${i === current && openUnit !== i ? 'cur' : ''}" style="transform:translateX(${offsets[i % offsets.length]}px)">
       ${i === current && openUnit !== i ? '<div class="bubble">START</div>' : ''}
@@ -390,19 +476,38 @@ function vProfile() {
       <div class="row"><span>Daily goal</span><div class="seg">${goals.map(([g, n]) => `<button class="${S.dailyGoal === g ? 'on' : ''}" data-act="goal" data-g="${g}" title="${n}">${g} XP</button>`).join('')}</div></div>
       <div class="row"><span>Sound effects</span><button class="switch ${S.sound ? 'on' : ''}" data-act="toggle" data-k="sound" aria-label="Sound"></button></div>
       <div class="row"><span>Evening streak reminder</span><button class="switch ${S.reminders ? 'on' : ''}" data-act="toggle" data-k="reminders" aria-label="Reminders"></button></div>
-      <div class="row"><span>Pronunciation voice</span><b class="muted">${VOICE ? esc(VOICE.name) : 'None found'}</b></div>
+      <div class="row"><span>Voice</span><select class="voice-sel" data-ch="voice">${VOICES.length
+        ? `<option value="">Auto: ${esc(VOICES[0].name)}</option>` + VOICES.map((v) => `<option value="${esc(v.name)}" ${S.voiceName === v.name ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')
+        : '<option value="">None installed</option>'}</select></div>
+      <div class="row"><span>Speaking speed</span><div class="seg">${[[0.65, 'Slow'], [0.85, 'Normal'], [1, 'Fast']].map(([r, n]) => `<button class="${S.speechRate === r ? 'on' : ''}" data-act="rate" data-r="${r}">${n}</button>`).join('')}</div></div>
+      <div class="row"><span>Hear a sample</span><button class="btn sm blue" style="width:auto" data-act="say" data-t="नमस्ते। संस्कृतं पठामः।" ${VOICE ? '' : 'disabled'}>🔊 Play</button></div>
+      <div class="voice-tip">${voiceTip()}</div>
     </div>
     <button class="btn ${resetArmed ? 'red' : 'ghost'}" data-act="reset">${resetArmed ? 'Tap again to erase everything' : 'Reset progress'}</button>`;
 }
 
+function voiceTip() {
+  const natural = VOICE && /natural|neural|premium|enhanced|online|google/i.test(VOICE.name);
+  if (natural) return '✨ You have a high-quality voice. Sanskrit is read with a Hindi voice, so a few sounds are approximate.';
+  const mac = /Mac/i.test(navigator.platform || navigator.userAgent);
+  return mac
+    ? 'For a more natural voice: System Settings → Accessibility → Spoken Content → System voice → Manage Voices → Hindi → download <b>Lekha (Premium)</b> or <b>(Enhanced)</b>, then restart Chrome.'
+    : 'For a more natural voice: Windows Settings → Time &amp; language → Speech → Add voices → <b>Hindi</b>, then restart Chrome. In Chrome, “Google हिन्दी” is also good when online.';
+}
+
 function vLesson() {
   const ex = L.cur;
-  const pct = Math.round((L.correct / L.total) * 100);
-  const hearts = L.practice ? '<span class="stat" title="Practice: no hearts lost">💪</span>' : `<span class="stat heart">❤️ ${S.hearts}</span>`;
+  const answered = L.correct + L.mistakes;
+  const pct = Math.round(((L.quiz !== null ? answered : L.correct) / L.total) * 100);
+  const hearts = L.quiz !== null
+    ? `<span class="stat quizcount" title="Skip-ahead test">📝 ${Math.min(L.total, answered + (L.phase === 'answer' ? 1 : 0))}/${L.total}</span>`
+    : L.practice ? '<span class="stat" title="Practice: no hearts lost">💪</span>' : `<span class="stat heart">❤️ ${S.hearts}</span>`;
   const locked = L.phase !== 'answer';
   const isNew = L.isNew;
   let body = '';
-  const spk = (t, cls = '') => (VOICE ? `<button class="speak ${cls}" data-act="say" data-t="${esc(t)}" title="Listen">🔊</button>` : '');
+  const spk = (t, huge = false) => (VOICE
+    ? `<div class="${huge ? 'listen-row' : 'sound-btns'}"><button class="speak ${huge ? 'huge' : ''}" data-act="say" data-t="${esc(t)}" title="Listen">🔊</button><button class="speak slow ${huge ? 'huge' : ''}" data-act="say" data-slow="1" data-t="${esc(t)}" title="Listen slowly">🐢</button></div>`
+    : '');
   const kindWord = ex.it && ex.it.unit.kind === 'letters' ? 'letter' : 'Sanskrit';
 
   const optClass = (o) => {
@@ -420,7 +525,7 @@ function vLesson() {
       <div class="options ${isLetter ? 'grid2' : ''}">${ex.options.map((o, i) => `<button class="opt ${optClass(o)}" data-act="opt" data-i="${i}" ${locked ? 'disabled' : ''}><kbd>${i + 1}</kbd>${esc(o)}</button>`).join('')}</div>`;
   } else if (ex.type === 'reverse' || ex.type === 'listen') {
     const head = ex.type === 'listen'
-      ? `<div class="prompt">What do you hear?</div><div class="qcard">${spk(ex.it.sa, 'huge')}</div>`
+      ? `<div class="prompt">What do you hear?</div><div class="qcard">${spk(ex.it.sa, true)}</div>`
       : `<div class="prompt">Select the ${kindWord} for “${esc(meaning(ex.it))}”</div>`;
     body = `${head}<div class="options grid2">${ex.options.map((o, i) => `<button class="opt deva-opt ${optClass(o)}" data-act="opt" data-i="${i}" ${locked ? 'disabled' : ''} ${o.length > 6 ? 'style="font-size:19px"' : ''}><kbd>${i + 1}</kbd>${esc(o)}</button>`).join('')}</div>`;
   } else if (ex.type === 'type') {
@@ -442,6 +547,9 @@ function vLesson() {
     body = `<div class="prompt">${toSa ? 'Write this in Sanskrit' : 'Translate this sentence'}</div>
       <div class="qcard">${toSa ? '' : spk(ex.it.sa)}<span class="${toSa ? 'en' : 'deva mid'}">${esc(toSa ? ex.it.en : ex.it.sa)}${toSa ? '' : `<span class="sub">${esc(ex.it.tr)}</span>`}</span></div>
       <div class="answer-line">${L.tiles.map((id) => `<button class="tile ${toSa ? 'deva' : ''}" data-act="untile" data-id="${id}" ${locked ? 'disabled' : ''}>${esc(ex.bank[id].w)}</button>`).join('')}</div>
+      ${locked ? '' : `<div class="edit-row"><span class="note">Tap a word to remove it</span><span>
+        <button class="mini" data-act="undo" ${L.tiles.length ? '' : 'disabled'} title="Remove last word (Backspace)">↶ Undo</button>
+        <button class="mini" data-act="clear" ${L.tiles.length ? '' : 'disabled'} title="Remove all words">✕ Clear</button></span></div>`}
       <div class="bank">${ex.bank.map((t) => `<button class="tile ${toSa ? 'deva' : ''} ${L.tiles.includes(t.id) ? 'used' : ''}" data-act="tile" data-id="${t.id}" ${locked ? 'disabled' : ''}>${esc(t.w)}</button>`).join('')}</div>`;
   }
 
@@ -469,7 +577,40 @@ function vLesson() {
     <div class="lesson-body">${body}</div>${foot}`;
 }
 
+function vJump() {
+  const ti = jumpTarget;
+  const units = skippedUnits(ti);
+  const names = units.map((u) => u.title);
+  return `<div class="center"><div class="hero">🚀</div>
+    <h1 class="blue">Jump to Section ${sectionNo(ti)}?</h1>
+    <p>Take a ${QUIZ_LEN}-question test on ${names.length > 3 ? `${names.length} units (${esc(names[0])} → ${esc(names[names.length - 1])})` : esc(names.join(', '))}.
+      Score <b>${Math.round(PASS_MARK * 100)}% or higher</b> to unlock <b>${esc(COURSE[ti].section)}</b>.</p>
+    <p class="small">No hearts are lost and wrong answers don't repeat, so give it your best shot.</p>
+    <div class="stack"><button class="btn blue" data-act="quiz">Start test</button>
+    <button class="btn ghost" data-act="home">Maybe later</button></div></div>`;
+}
+
+function vQuizResult() {
+  const r = L.result;
+  const ti = L.quiz;
+  const need = Math.round(PASS_MARK * 100);
+  return `<div class="center">
+    <div class="hero">${r.passed ? '🚀' : '📚'}</div>
+    <h1 class="${r.passed ? '' : 'red'}">${r.passed ? 'You passed!' : 'Not quite yet'}</h1>
+    <p>${r.passed
+      ? `Section ${sectionNo(ti)}: ${esc(COURSE[ti].section)} is unlocked. ${r.unlocked} unit${r.unlocked === 1 ? '' : 's'} marked complete.`
+      : `You scored ${r.acc}%, and you need ${need}% to skip ahead. Keep learning, or try again.`}${r.goalHit ? ' · Daily goal reached! 🏆' : ''}</p>
+    <div class="tiles3">
+      <div class="tile3 ${r.passed ? 'g' : 'r'}"><b>Score</b><span>🎯 ${r.acc}%</span></div>
+      <div class="tile3"><b>XP</b><span>⚡ ${r.xp}</span></div>
+      <div class="tile3 o"><b>Correct</b><span>✅ ${L.correct}/${L.total}</span></div>
+    </div>
+    <div class="stack">${r.passed ? `<button class="btn" data-act="landed" data-u="${ti}">Go to Section ${sectionNo(ti)}</button>`
+      : `<button class="btn blue" data-act="retry" data-u="${ti}">Try again</button><button class="btn ghost" data-act="home">Back to path</button>`}</div></div>`;
+}
+
 function vResult() {
+  if (L.quiz !== null) return vQuizResult();
   const r = L.result;
   const u = COURSE[L.ui];
   return `<div class="center">
@@ -500,17 +641,24 @@ document.addEventListener('click', (e) => {
   const act = el.dataset.act;
   if (act !== 'reset') resetArmed = false;
   switch (act) {
-    case 'nav': view = el.dataset.v; openUnit = null; render(); break;
-    case 'unit': { const i = +el.dataset.u; openUnit = openUnit === i ? null : i; render(); break; }
+    case 'nav': view = el.dataset.v; openUnit = null; justUnlocked = null; render(); break;
+    case 'unit': { const i = +el.dataset.u; openUnit = openUnit === i ? null : i; justUnlocked = null; render(); break; }
+    case 'landed': { const ti = +el.dataset.u; L = null; view = 'learn'; openUnit = ti; justUnlocked = ti; scrollTo = ti; render(); break; }
+    case 'rate': S.speechRate = +el.dataset.r; Store.save(); render(); speak('नमस्ते'); break;
     case 'start': openUnit = null; startLesson(+el.dataset.u); break;
     case 'practice': startLesson(null, true); break;
+    case 'jump': jumpTarget = +el.dataset.u; openUnit = null; view = 'jump'; render(); break;
+    case 'quiz': startQuiz(jumpTarget); break;
+    case 'retry': startQuiz(+el.dataset.u); break;
     case 'home': L = null; view = 'learn'; render(); break;
     case 'quit': L = null; view = 'learn'; Store.save(); render(); break;
-    case 'say': speak(el.dataset.t); break;
+    case 'say': speak(el.dataset.t, el.dataset.slow === '1'); break;
     case 'opt': if (L.phase === 'answer') { L.sel = L.cur.options[+el.dataset.i]; render(); if (L.cur.type !== 'listen') speakIfDeva(L.sel); } break;
     case 'check': check(); break;
     case 'cont': cont(); break;
     case 'tile': if (L.phase === 'answer') { L.tiles.push(+el.dataset.id); render(); } break;
+    case 'undo': if (L.phase === 'answer' && L.tiles.length) { L.tiles.pop(); render(); } break;
+    case 'clear': if (L.phase === 'answer' && L.tiles.length) { L.tiles = []; render(); } break;
     case 'untile': if (L.phase === 'answer') { L.tiles = L.tiles.filter((id) => id !== +el.dataset.id); render(); } break;
     case 'm': matchTap(el.dataset.s, el.dataset.k); break;
     case 'goal': S.dailyGoal = +el.dataset.g; Store.save(); render(); break;
@@ -541,6 +689,12 @@ function matchTap(side, key) {
   render();
 }
 
+document.addEventListener('change', (e) => {
+  if (e.target.dataset.ch === 'voice') {
+    S.voiceName = e.target.value; pickVoice(); Store.save(); speak('नमस्ते। संस्कृतं पठामः।');
+  }
+});
+
 document.addEventListener('input', (e) => {
   if (e.target.classList.contains('type-in') && L) {
     L.typed = e.target.value;
@@ -551,6 +705,9 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (view !== 'lesson' || !L) return;
+  if (e.key === 'Backspace' && L.phase === 'answer' && L.cur.type.startsWith('build') && L.tiles.length) {
+    e.preventDefault(); L.tiles.pop(); render(); return;
+  }
   if (e.key === 'Enter') {
     e.preventDefault();
     if (L.phase === 'answer') check(); else cont();
@@ -563,8 +720,11 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ---------------- boot ---------------- */
+// Inside the side panel's Learn tab, the course fills the panel instead of a fixed popup size.
+if (window.top !== window) document.documentElement.classList.add('embedded');
 (async () => {
   S = await Store.load();
+  pickVoice();
   tickState();
   render();
 })();

@@ -1,0 +1,44 @@
+# Optional: run Ollama and/or the benchmark in Docker.
+#   docker compose up -d ollama                      # Ollama for the extension, at http://localhost:11434
+#   docker compose --profile bench run --rm bench    # download the model, then run the full benchmark
+# Note: on a Mac, Docker can't use the Apple GPU, so Ollama here is CPU-only and slower than the
+# Ollama app. Quit the Ollama app first, or the two will both want port 11434.
+# Settings (GEMINI_API_KEY, GEMINI_MODEL, OLLAMA_MODEL) are read from .env in this folder.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports: ["11434:11434"]
+    environment:
+      OLLAMA_ORIGINS: "chrome-extension://*"   # let the Chrome extension call it
+    volumes: [ollama:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  pull:
+    image: ollama/ollama:latest
+    profiles: ["bench"]
+    environment:
+      OLLAMA_HOST: "ollama:11434"
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-llama3.1:8b}"]
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  bench:
+    image: node:22-alpine
+    profiles: ["bench"]
+    working_dir: /app
+    volumes: [".:/app"]
+    environment:
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-3.1-flash-lite}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-llama3.1:8b}"
+      OLLAMA_URL: "http://ollama:11434"
+    command: ["node", "bench/run-all.mjs"]
+    depends_on:
+      pull: { condition: service_completed_successfully }
+
+volumes:
+  ollama:

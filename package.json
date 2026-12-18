@@ -1,0 +1,18 @@
+{
+  "name": "sanskritam",
+  "private": true,
+  "type": "module",
+  "description": "Sa\u1e43sk\u1e5btam: learn Sanskrit + translate any web page to Sanskrit",
+  "scripts": {
+    "test": "node tests/selftest.mjs",
+    "bench": "node bench/run-all.mjs",
+    "bench:gemini": "node bench/run.mjs --provider gemini",
+    "bench:ollama": "node bench/run.mjs --provider ollama",
+    "bench:report": "node bench/report.mjs",
+    "demo": "node demo/serve.mjs",
+    "demo:retry": "node bench/retry-demo.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
