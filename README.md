@@ -115,7 +115,13 @@ docker compose --profile bench run --rm bench   # downloads OLLAMA_MODEL, then r
 On a Mac, Docker can't use the Apple GPU, so Ollama in Docker is CPU-only and noticeably slower than the Ollama app. Quit the Ollama app first (both use port 11434).
 
 ## Demo video
-To record: `npm run demo` serves a sample article at <http://localhost:8080>. See [VIDEO.md](VIDEO.md) for the shot list.
+**How I built Sanskritam** (2 min, with voice-over): a walkthrough of the extension and how it works under the hood.
+
+[![How I built Sanskritam](docs/how-i-built-sanskritam.jpg)](docs/how-i-built-sanskritam.mp4)
+
+▶️ [Watch the video](docs/how-i-built-sanskritam.mp4)
+
+To record your own: `npm run demo` serves a sample article at <http://localhost:8080>. See [VIDEO.md](VIDEO.md) for the shot list.
 
 ## Audio
 Pronunciation uses the browser's built-in speech voices. It picks a Sanskrit voice first, then Hindi, then Marathi or Nepali. If none of these is installed, listening exercises are replaced with reading ones automatically. To turn audio on, add a Hindi voice in your OS:
