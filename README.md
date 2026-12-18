@@ -115,10 +115,6 @@ docker compose --profile bench run --rm bench   # downloads OLLAMA_MODEL, then r
 On a Mac, Docker can't use the Apple GPU, so Ollama in Docker is CPU-only and noticeably slower than the Ollama app. Quit the Ollama app first (both use port 11434).
 
 ## Demo video
-▶️ **YouTube:** https://www.youtube.com/watch?v=-P1ygwODSc4
-
-[![Sanskritam demo](https://img.youtube.com/vi/-P1ygwODSc4/hqdefault.jpg)](https://www.youtube.com/watch?v=-P1ygwODSc4)
-
 To record: `npm run demo` serves a sample article at <http://localhost:8080>. See [VIDEO.md](VIDEO.md) for the shot list.
 
 ## Audio
