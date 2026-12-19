@@ -23,6 +23,14 @@ function reply(msgs, schemaProps) {
 }
 const chunks = (s) => s.match(/[\s\S]{1,12}/g);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A real, playable WAV (a soft 440 Hz tone), so the side panel can play the mock's audio.
+function toneWav(seconds, rate = 16000) {
+  const n = Math.round(seconds * rate), b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / rate) * 6000), 44 + i * 2);
+  return b;
+}
 export function startMock(port = 0) {
   return new Promise((resolve) => {
   const server = http.createServer(async (req, res) => {
@@ -62,7 +70,8 @@ export function startMock(port = 0) {
     if (vid !== 'voice_mock_1') { res.writeHead(404); res.end('{"error":{"message":"voice not found"}}'); return; }
     if (!text) { res.writeHead(400); res.end('{"error":{"message":"text is required"}}'); return; }
     requests.push({ msgs: [{ role: 'user', text: `SARVAM ${field('language_code')} ${text}` }] });
-    res.end(JSON.stringify({ request_id: 'req_1', audio: Buffer.from(`RIFF-mock-audio:${text}`).toString('base64') })); return;
+    await sleep(+(process.env.MOCK_SARVAM_DELAY_MS || 0)); // network latency, for UI tests
+    res.end(JSON.stringify({ request_id: 'req_1', audio: toneWav(2.5).toString('base64') })); return;
   }
   // Speak exercise: non-streaming generateContent with an audio part. The audio data picks the answer:
   // "BADPRON" → the first reply breaks a rule (verdict/score mismatch), the retry is fine; "CLOSE" → a near miss.

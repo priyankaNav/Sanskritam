@@ -82,6 +82,7 @@ chrome.notifications.onClicked.addListener(() => {
 
 /* ---------------- translate selection ---------------- */
 const voiceCache = new Map(); // text → audio, so replaying a translation or a word costs nothing
+const voiceInflight = new Map(); // text → pending Sarvam request
 async function getVoiceSettings() {
   return { ...VOICE_DEFAULTS, ...((await chrome.storage.local.get('voice')).voice || {}) };
 }
@@ -147,7 +148,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .then(async (v) => {
         const key = `${v.voiceId}|${msg.text}`;
         if (!voiceCache.has(key)) {
-          const out = await speakCloned(v, msg.text);
+          // Requests for the same text share one Sarvam call (e.g. reading aloud automatically + a tap on 🔊).
+          if (!voiceInflight.has(key)) voiceInflight.set(key, speakCloned(v, msg.text).finally(() => voiceInflight.delete(key)));
+          const out = await voiceInflight.get(key);
           voiceCache.set(key, out.audio);
           if (voiceCache.size > 60) voiceCache.delete(voiceCache.keys().next().value);
         }

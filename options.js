@@ -266,7 +266,7 @@ function finish(card, out) {
     handoff(card, out);
   } else renderResult(card, r);
   finishMeta(card, out, status, tokens, r);
-  if (out.ok && r && typeof r.sanskrit === 'string' && voice.voiceId && voice.autoRead) speak(r.sanskrit, { auto: true });
+  if (out.ok && r && typeof r.sanskrit === 'string') prepareCard(card, r);
   if (stick) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
@@ -274,6 +274,7 @@ function renderResult(card, r) {
   const q = (sel) => card.querySelector(sel);
   if (typeof r.sanskrit === 'string') {
     q('.sa').textContent = r.sanskrit;
+    q('.sa').insertAdjacentHTML('beforeend', ` <button class="say-sa" data-say="${esc(r.sanskrit)}" title="Listen to the whole sentence" aria-label="Listen to the whole sentence">🔊</button>`);
     q('.rest').innerHTML = `${r.transliteration ? `<div class="tr">${esc(r.transliteration)}</div>` : ''}
       ${r.literal ? `<div class="lit"><b>Literally:</b> ${esc(r.literal)}</div>` : ''}
       ${Array.isArray(r.words) ? `<div class="words">${r.words.map((w) => `<button class="w" data-say="${esc(w.sa)}" title="Listen"><span class="d">${esc(w.sa)}</span><small>${esc(w.tr)} · ${esc(w.en)}</small></button>`).join('')}</div>` : ''}
@@ -369,23 +370,124 @@ function extraFields(r, skip) {
 }
 
 /* ---------------- audio ---------------- */
-let player = null;
-async function speak(text, { auto = false } = {}) {
-  if (voice.voiceId && voice.sarvamKey) {
+// ---- Audio in your cloned voice (Sarvam AI) ----
+// After a translation, the audio for the sentence and for every word is fetched and fully loaded first.
+// Each 🔊 (and each word chip) only becomes tappable once its own clip is ready, so it plays at once.
+const clips = new Map();   // text → { audio, state: 'loading' | 'ready' | 'failed', promise }
+let player = null, playingText = '';
+const useVoice = () => !!(voice.voiceId && voice.sarvamKey);
+
+function pill(html, cls) {
+  const el = $('sayStatus');
+  if (!html) { el.hidden = true; el.className = 'say-status'; return; }
+  el.className = `say-status ${cls || ''}`; el.innerHTML = html; el.hidden = false;
+}
+
+// Fetches the clip from Sarvam and waits until the browser can play it to the end without stopping.
+function prepareClip(text) {
+  const have = clips.get(text);
+  if (have && have.promise && have.state !== 'failed') return have.promise; // failed clips are tried again
+  const entry = { state: 'loading', audio: null };
+  entry.promise = (async () => {
     try {
       const out = await chrome.runtime.sendMessage({ type: 'voiceSpeak', text });
       if (!out?.ok) throw Object.assign(new Error(out?.error || 'No audio'), { hint: out?.hint });
-      speechSynthesis.cancel(); if (player) player.pause();
-      player = new Audio(`data:${out.mime};base64,${out.audio}`);
-      await player.play();
-      return;
+      const bytes = Uint8Array.from(atob(out.audio), (c) => c.charCodeAt(0));
+      const a = new Audio(); a.preload = 'auto'; a.src = URL.createObjectURL(new Blob([bytes], { type: out.mime }));
+      await new Promise((resolve, reject) => {
+        a.oncanplaythrough = () => resolve();
+        a.onerror = () => reject(new Error('Couldn’t play the audio from Sarvam.'));
+        a.load();
+      });
+      entry.audio = a; entry.state = 'ready';
     } catch (e) {
-      if (e.name === 'NotAllowedError') { if (auto) toast('Tap 🔊 to hear it'); return; }
-      toast(e.name === 'NotSupportedError' ? 'Couldn’t play the audio from Sarvam.' : (e.hint || e.message));
-      if (auto) return; // reading aloud automatically only uses your voice
+      entry.state = 'failed'; entry.error = e;
     }
-  } else if (auto) return;
-  browserSpeak(text);
+    refreshSayButtons();
+    return entry;
+  })();
+  clips.set(text, entry);
+  return entry.promise;
+}
+
+// Buttons for text whose clip is still loading are hidden (sentence 🔊) or not tappable (word chips).
+function refreshSayButtons() {
+  thread.querySelectorAll('[data-say]').forEach((b) => {
+    const c = useVoice() ? clips.get(b.dataset.say) : null;
+    const waiting = !!c && c.state === 'loading';
+    b.classList.toggle('pending', waiting);
+    b.classList.toggle('ready', !!c && c.state === 'ready');
+    b.disabled = waiting;
+    const playing = !!player && playingText === b.dataset.say;
+    b.classList.toggle('speaking', playing);
+    // While it plays, the button's speaker icon turns into moving sound bars.
+    const eq = b.querySelector(':scope > .eq');
+    if (playing && !eq) {
+      if (!b.classList.contains('w')) b.textContent = '';
+      b.insertAdjacentHTML('beforeend', '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>');
+    } else if (!playing && eq) {
+      eq.remove();
+      if (!b.classList.contains('w')) b.textContent = '🔊';
+    }
+  });
+}
+
+// Prepares every clip in a finished translation: the sentence first, then the words, two at a time.
+async function prepareCard(card, r) {
+  if (!useVoice()) return;
+  const texts = [...new Set([r.sanskrit, ...(Array.isArray(r.words) ? r.words.map((w) => w.sa) : [])].filter(Boolean))];
+  texts.forEach((t) => { if (!clips.has(t)) clips.set(t, { state: 'loading', promise: null, placeholder: true }); });
+  refreshSayButtons();
+  let done = 0;
+  const show = () => { if (done < texts.length) pill(`<span class="spin-sm"></span><span>Preparing audio ${done + 1} of ${texts.length}…</span>`, 'loading'); };
+  show();
+  const queue = texts.slice();
+  const worker = async () => {
+    while (queue.length) {
+      const t = queue.shift();
+      const c = clips.get(t);
+      if (c?.placeholder) clips.delete(t);
+      const entry = await prepareClip(t);
+      done++; show();
+      if (done === texts.length) pill('');
+      if (t === r.sanskrit && entry.state === 'failed') toast(entry.error?.hint || entry.error?.message || 'Couldn’t load the audio');
+      if (t === r.sanskrit && entry.state === 'ready' && voice.autoRead && !player) speak(t, { auto: true });
+    }
+  };
+  await Promise.all([worker(), worker()]);
+}
+
+function stopAudio() {
+  if (player) { player.onended = player.onpause = null; player.pause(); player.currentTime = 0; player = null; }
+  playingText = '';
+  speechSynthesis.cancel();
+  refreshSayButtons();
+}
+
+async function speak(text, { auto = false } = {}) {
+  if (player && playingText === text) { if (!auto) stopAudio(); return; } // tap again to stop
+  const c = useVoice() ? clips.get(text) : null;
+  if (c && c.state === 'ready') {
+    stopAudio();
+    const a = c.audio;
+    player = a; playingText = text;
+    if (a.currentTime) a.currentTime = 0;
+    // The clip is already in memory; still, start only when the browser says it can play it to the end.
+    if (a.readyState < 4) await new Promise((resolve) => { a.oncanplaythrough = resolve; setTimeout(resolve, 1500); });
+    if (player !== a) return; // stopped while waiting
+    a.onended = a.onpause = () => { if (player === a) { player = null; playingText = ''; refreshSayButtons(); } };
+    refreshSayButtons();
+    try { await a.play(); } catch (e) {
+      if (player === a) { player = null; playingText = ''; refreshSayButtons(); }
+      if (e.name === 'NotAllowedError') { if (auto) toast('Tap 🔊 to hear it'); return; }
+      toast(e.message);
+    }
+    return;
+  }
+  if (c && c.state === 'loading') return; // not ready yet: its button isn't tappable anyway
+  if (auto) return; // reading aloud automatically only uses your voice
+  stopAudio();
+  browserSpeak(text); // no cloned voice, or Sarvam failed for this text
 }
 function browserSpeak(text) {
   const vs = speechSynthesis.getVoices().filter((v) => /^(sa|hi|mr|ne)\b/i.test(v.lang));

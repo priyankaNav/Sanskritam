@@ -133,8 +133,8 @@ try {
   const made = await createVoice(sv, { wav, name: 'My voice' });
   assert.equal(made.voiceId, 'voice_mock_1'); assert.match(made.referenceText, /संस्कृत/);
   const said = await speakCloned({ ...sv, voiceId: made.voiceId }, 'सत्यमेव जयते।');
-  assert.equal(Buffer.from(said.audio, 'base64').toString(), 'RIFF-mock-audio:सत्यमेव जयते।');
-  assert.match(requests.at(-1).msgs[0].text, /^SARVAM hi-IN /);
+  assert.equal(Buffer.from(said.audio, 'base64').subarray(0, 4).toString(), 'RIFF');
+  assert.equal(requests.at(-1).msgs[0].text, 'SARVAM hi-IN सत्यमेव जयते।');
   await assert.rejects(speakCloned({ ...sv, sarvamKey: 'wrong', voiceId: made.voiceId }, 'x'), (e) => e.status === 403 && /Sarvam API key/.test(e.hint));
   await assert.rejects(speakCloned({ ...sv, voiceId: 'gone' }, 'x'), (e) => /Create your voice again/.test(e.hint));
   await assert.rejects(speakCloned({ ...sv }, 'x'), (e) => /Create your voice/.test(e.hint));
