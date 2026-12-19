@@ -222,3 +222,6 @@ input:focus { border-color: var(--gold); }
 .w > .eq i { width: 2px; height: 9px; }
 .w.speaking::after { display: none; }
 .say-sa.speaking { display: inline-flex; align-items: center; justify-content: center; }
+
+.privacy-note { margin-top: 14px; font-size: 11.5px; line-height: 1.45; color: var(--faint); }
+.privacy-note a, .help a { color: var(--muted); }

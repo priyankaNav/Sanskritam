@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sanskritam: learn Sanskrit in your own voice</title>
+  <meta name="description" content="A Chrome extension that translates any sentence on the web into Sanskrit, explains every word, and reads it aloud in a voice cloned from yours. With short lessons.">
+  <meta property="og:title" content="Sanskritam: learn Sanskrit in your own voice">
+  <meta property="og:description" content="Translate any sentence on the web into Sanskrit and hear it in your own cloned voice. A Chrome extension with short lessons.">
+  <meta property="og:image" content="/assets/og.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/icon-128.png">
+  <link rel="preload" href="/assets/fonts/tiro-devanagari-sanskrit-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="Sanskritam home"><img src="/assets/icon-128.png" alt="" width="32" height="32"><span>Sanskritam</span></a>
+    <nav aria-label="Main">
+      <a href="#demo">Demo</a>
+      <a href="#start">Get started</a>
+      <a href="https://github.com/priyankaNav/Sanskritam">GitHub</a>
+      <a class="btn btn-small" data-store href="https://github.com/priyankaNav/Sanskritam">Add to Chrome</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Learn Sanskrit in your own voice.</h1>
+        <p class="lede">Select any sentence you're reading online and Sanskritam turns it into Sanskrit, explains every word, and reads it aloud in a voice cloned from yours.</p>
+        <div class="actions">
+          <a class="btn" data-store href="https://github.com/priyankaNav/Sanskritam">Add to Chrome, it's free</a>
+          <a class="btn btn-quiet" href="#demo">Watch the demo</a>
+        </div>
+        <p class="fine">Works with Google Gemini or a model on your own computer (Ollama). Voice cloning by Sarvam AI.</p>
+      </div>
+
+      <!-- Try it: a small working replica of the extension -->
+      <figure class="try" aria-label="Try it">
+        <div class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>new year resolutions - Search</span></div>
+          <div class="window-body">
+            <article class="page">
+              <p class="page-meta">AI overview</p>
+              <p class="has-sel"><span class="sel" id="sel" role="button" tabindex="0" aria-expanded="false" aria-controls="panel">New Year's resolutions are personal commitments made around the start of a calendar year to build good habits, drop unhelpful ones, or hit a specific life goal.</span></p>
+              <p class="page-more">They often focus on health, money or learning something new, like exercising more, saving, reading, or a new language.</p>
+              <div class="result"><p class="r-title">How to keep a New Year's resolution</p><p>Start small, write it down, and track your progress each week. Most people who stick with a goal make it specific and measurable.</p></div>
+              <div class="result"><p class="r-title">Why learning a language is a popular resolution</p><p>A few minutes of practice a day is enough to build a habit, especially when you can hear how the words sound.</p></div>
+              <span class="pill" id="pill" aria-hidden="true" title="Translate to Sanskrit"><b>अ</b>संस्कृतम्</span>
+            </article>
+
+            <aside class="panel" id="panel" hidden aria-label="Sanskritam side panel">
+              <div class="panel-head"><img src="/assets/icon-128.png" alt="" width="20" height="20">Sanskritam</div>
+              <p class="sa"><span lang="sa">नूतनवर्षस्य प्रतिज्ञाः शोभनस्वभावस्य वर्धनाय त्यागाय च क्रियन्ते।</span>
+                <button class="say" data-audio="/assets/sentence.mp3" aria-label="Listen to the sentence">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+                </button></p>
+              <p class="tr">nūtanavarṣasya pratijñāḥ śobhanasvabhāvasya vardhanāya tyāgāya ca kriyante.</p>
+              <p class="lit"><b>Literally:</b> New-year's resolutions are made for the growth of good character and for giving up.</p>
+              <div class="chips">
+                <button class="chip" data-audio="/assets/w-pratijnah.mp3"><span lang="sa">प्रतिज्ञाः</span><small>pratijñāḥ, resolutions</small></button>
+                <button class="chip" data-audio="/assets/w-tyagaya.mp3"><span lang="sa">त्यागाय</span><small>tyāgāya, for dropping</small></button>
+                <button class="chip" data-audio="/assets/w-kriyante.mp3"><span lang="sa">क्रियन्ते</span><small>kriyante, are made</small></button>
+              </div>
+              <p class="voice-note">That's my voice, cloned with Sarvam AI. With the extension, it's yours.</p>
+            </aside>
+          </div>
+        </div>
+        <figcaption id="hint">Tap the highlighted sentence.</figcaption>
+      </figure>
+    </section>
+
+    <section class="demo" id="demo">
+      <h2>See it in Chrome</h2>
+      <p>A minute and a half: selecting a sentence, the automatic retry, hearing it in a cloned voice, and the lessons.</p>
+      <video controls preload="none" poster="/assets/poster.jpg" width="1280" height="720">
+        <source src="/assets/demo.mp4" type="video/mp4">
+        <a href="/assets/demo.mp4">Download the demo video</a>
+      </video>
+    </section>
+
+    <section class="features" aria-label="What it does">
+      <div class="row">
+        <img src="/assets/feat-translate.jpg" alt="The side panel showing a sentence in Devanagari, its transliteration, a literal meaning and word cards" width="630" height="800" loading="lazy">
+        <div><h2>Translate any sentence</h2><p>Select text on any page and click संस्कृतम्, or right-click. The side panel shows the Sanskrit in Devanagari, how to say it, what it literally means, and every word on its own card.</p></div>
+      </div>
+      <div class="row flip">
+        <img src="/assets/feat-voice.jpg" alt="The translation being read aloud, with the speaker icon turned into a sound bar" width="630" height="800" loading="lazy">
+        <div><h2>Hear it in your own voice</h2><p>Read a short passage once, about 15 seconds, and Sarvam AI makes a voice from it. Every translation, and every word in it, is read aloud in that voice. The audio is ready before you tap, so it plays straight away.</p></div>
+      </div>
+      <div class="row">
+        <img src="/assets/feat-retry.jpg" alt="Status lines: Request 1 failed, Retrying, Request 2 sent" width="630" height="800" loading="lazy">
+        <div><h2>Checked before you see it</h2><p>Every answer from the AI has to match a strict format. If it doesn't, Sanskritam sends back exactly what was wrong and asks once more. The model also proofreads its own Sanskrit before answering.</p></div>
+      </div>
+      <div class="row flip">
+        <img src="/assets/feat-lessons.jpg" alt="The Learn tab with a daily goal and the first lesson units" width="630" height="800" loading="lazy">
+        <div><h2>Short lessons, every day</h2><p>Learn the alphabet, everyday words and your first sentences in a few minutes a day, with streaks, XP and hearts. In speaking exercises you record yourself, and Gemini tells you how close you were.</p></div>
+      </div>
+    </section>
+
+    <section class="start" id="start">
+      <h2>Get started in three steps</h2>
+      <ol>
+        <li><h3>Add Sanskritam to Chrome</h3><p>Then click its icon to open the side panel. The lessons work straight away.</p></li>
+        <li><h3>Add a free Gemini key</h3><p>Get one at <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> and paste it in Settings. Prefer to stay offline? Pick Ollama instead.</p></li>
+        <li><h3>Clone your voice</h3><p>Optional. Add a <a href="https://indus.sarvam.ai">Sarvam AI</a> key in Settings → Voice and read the short passage aloud.</p></li>
+      </ol>
+      <a class="btn" data-store href="https://github.com/priyankaNav/Sanskritam">Add to Chrome, it's free</a>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <a class="brand" href="/"><img src="/assets/icon-128.png" alt="" width="24" height="24"><span>Sanskritam</span></a>
+    <p>No accounts, ads or tracking. Your keys and progress stay in your browser.</p>
+    <nav aria-label="Footer">
+      <a href="/privacy">Privacy policy</a>
+      <a href="https://github.com/priyankaNav/Sanskritam">Source on GitHub</a>
+      <a href="https://github.com/priyankaNav/Sanskritam/issues">Support</a>
+    </nav>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

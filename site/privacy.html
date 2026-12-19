@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Sanskritam</title>
+  <meta name="description" content="What the Sanskritam Chrome extension does with your data.">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="Sanskritam home"><img src="/assets/icon-128.png" alt="" width="32" height="32"><span>Sanskritam</span></a>
+    <nav aria-label="Main"><a href="/">Home</a><a href="https://github.com/priyankaNav/Sanskritam">GitHub</a></nav>
+  </header>
+
+  <main class="doc" id="main">
+    <h1>Privacy policy</h1>
+    <p class="updated">Last updated: 19 December 2026</p>
+
+    <p>Sanskritam is a Chrome extension for learning Sanskrit. This policy explains what it does with your data.
+      In short: the developer runs no servers and collects nothing. Your data goes only to the AI services you choose to set up, and only to provide the feature you use.</p>
+
+    <h2>What is sent, and where</h2>
+    <table>
+      <thead><tr><th>What</th><th>When</th><th>Sent to</th></tr></thead>
+      <tbody>
+        <tr><td>Text you select on a page or type in the side panel</td><td>When you ask for a translation</td><td>The model you choose in Settings: <b>Google Gemini</b> (Google's servers, using your own API key), or <b>Ollama</b> (runs on your own computer, nothing leaves it)</td></tr>
+        <tr><td>A short recording of your voice (about 15 seconds)</td><td>Only if you choose to clone your voice in Settings → Voice, after you confirm it is your own voice</td><td><b>Sarvam AI</b>, which creates your voice</td></tr>
+        <tr><td>The Sanskrit text of each translation and its words</td><td>Only if you have set up a cloned voice</td><td><b>Sarvam AI</b>, which returns the audio read in your voice</td></tr>
+        <tr><td>Your recording in a speaking exercise</td><td>Only when you tap the microphone in a lesson</td><td><b>Google Gemini</b>, which scores your pronunciation</td></tr>
+      </tbody>
+    </table>
+    <p>The page's address and title are shown in the side panel next to a translation, but they are not sent anywhere.</p>
+    <p>These services handle the data under their own policies:
+      <a href="https://ai.google.dev/gemini-api/terms">Google Gemini API terms</a>,
+      <a href="https://policies.google.com/privacy">Google privacy policy</a>,
+      <a href="https://sarvam.ai/privacy-policy">Sarvam AI privacy policy</a>.</p>
+
+    <h2>What is stored, and where</h2>
+    <p>Everything is stored only in your browser (<code>chrome.storage</code>), on your computer:</p>
+    <ul>
+      <li>your API keys for Gemini and Sarvam</li>
+      <li>your settings</li>
+      <li>your lesson progress (XP, streak, hearts)</li>
+      <li>the ID of your cloned voice</li>
+    </ul>
+    <p>Audio clips are kept in memory while the side panel is open, so replays don't send anything again. They are not saved to disk.</p>
+
+    <h2>What Sanskritam does not do</h2>
+    <ul>
+      <li>It has no developer servers, and sends nothing to the developer.</li>
+      <li>It has no analytics, tracking, ads or third-party scripts.</li>
+      <li>It does not sell or share your data, or use it for anything other than the features above.</li>
+      <li>It does not read pages on its own. It only uses the text you select and ask it to translate.</li>
+    </ul>
+
+    <h2>Your choices</h2>
+    <ul>
+      <li>Use <b>Ollama</b> to keep translations entirely on your computer.</li>
+      <li>Turn off "Read every translation aloud", or click <b>Delete voice</b> in Settings → Voice to delete your voice at Sarvam AI.</li>
+      <li>Removing the extension deletes everything it stored in your browser.</li>
+    </ul>
+
+    <h2>This website</h2>
+    <p>This site has no cookies, analytics or third-party scripts. Its fonts, images, video and audio are served from the site itself.</p>
+
+    <h2>Contact</h2>
+    <p>Questions or requests: open an issue at <a href="https://github.com/priyankaNav/Sanskritam/issues">github.com/priyankaNav/Sanskritam/issues</a>.
+      If this policy changes, the date above will change, and the new version will be published here.</p>
+  </main>
+
+  <footer class="foot">
+    <a class="brand" href="/"><img src="/assets/icon-128.png" alt="" width="24" height="24"><span>Sanskritam</span></a>
+    <p>No accounts, ads or tracking. Your keys and progress stay in your browser.</p>
+    <nav aria-label="Footer"><a href="/">Home</a><a href="https://github.com/priyankaNav/Sanskritam">Source on GitHub</a></nav>
+  </footer>
+</body>
+</html>

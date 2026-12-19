@@ -12,7 +12,8 @@
     "bench:report": "node bench/report.mjs",
     "demo": "node demo/serve.mjs",
     "demo:retry": "node bench/retry-demo.mjs",
-    "narrate": "node tools/narrate.mjs"
+    "narrate": "node tools/narrate.mjs",
+    "package": "node tools/package.mjs"
   },
   "engines": {
     "node": ">=18"

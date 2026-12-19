@@ -19,7 +19,7 @@ Each translation, and every word in it, is then spoken in that voice through Sar
 ## Install
 1. Clone or download this repo.
 2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose this folder.
-3. Click the gold **अ** icon. In **Settings**, add a free [Gemini key](https://aistudio.google.com/apikey) and, for your voice, a [Sarvam key](https://dashboard.sarvam.ai).
+3. Click the gold **अ** icon. In **Settings**, add a free [Gemini key](https://aistudio.google.com/apikey) and, for your voice, a [Sarvam key](https://indus.sarvam.ai).
 
 To use a local model instead: `ollama pull llama3.1:8b`, then `launchctl setenv OLLAMA_ORIGINS "chrome-extension://*"` and restart Ollama.
 
@@ -35,6 +35,10 @@ Run `npm run bench` (put your Gemini key in `.env`); `npm test` runs the self-te
 
 Full per-task results: [RESULTS.md](RESULTS.md)
 <!-- RESULTS:END -->
+
+## Publishing
+- `npm run package` builds `dist/sanskritam-<version>.zip` for the Chrome Web Store; `STORE_LISTING.md` has the listing text and privacy answers, and `store/` the images.
+- `site/` is the landing page, published with Cloudflare Pages straight from GitHub (see `site/README.md`).
 
 ## License
 MIT. See [LICENSE](LICENSE).

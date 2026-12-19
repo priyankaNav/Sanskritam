@@ -36,6 +36,7 @@
             <button class="chip">Where is the temple?</button>
             <button class="chip">मैं घर जा रहा हूँ।</button>
           </div>
+          <p class="privacy-note">Text you translate is sent to the model you choose in Settings: Google Gemini, or Ollama on your own computer. If you set up your voice, translations are also sent to Sarvam AI to be read aloud. Your keys stay in this browser. <a href="https://github.com/priyankaNav/Sanskritam/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy policy</a></p>
         </div>
       </div>
       <button type="button" class="jump-latest" id="jumpLatest" hidden>↓ Latest</button>
@@ -59,6 +60,7 @@
       <details class="fold" data-fold="provider" open>
         <summary><span class="ft">Model provider</span><span class="fm" id="fmProvider"></span></summary>
         <div class="fb">
+          <small class="help">Selected text is sent only to the provider you pick here. Gemini runs on Google's servers; Ollama runs on your own computer. <a href="https://github.com/priyankaNav/Sanskritam/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy policy</a></small>
           <div class="choice">
             <label><input type="radio" name="provider" value="gemini"> <span><b>Google Gemini</b><small>Cloud · free tier</small></span></label>
             <label><input type="radio" name="provider" value="ollama"> <span><b>Ollama</b><small>Local · free</small></span></label>
@@ -128,7 +130,7 @@
         <div class="fb">
           <label>Sarvam API key
             <input id="sarvamKey" type="password" placeholder="Paste your Sarvam API key" autocomplete="off" spellcheck="false">
-            <small>Get one at dashboard.sarvam.ai → Key Management. It is stored only in this browser.</small>
+            <small>Get one at indus.sarvam.ai (Sarvam's developer dashboard). It is stored only in this browser.</small>
           </label>
           <div id="voiceHave" class="voice-box" hidden>
             <div class="sum ok" id="voiceSum"></div>

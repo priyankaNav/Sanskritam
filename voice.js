@@ -24,8 +24,8 @@ async function sarvamError(res) {
   try { const j = JSON.parse(body); msg = j.error?.message || j.detail?.message || (typeof j.detail === 'string' ? j.detail : '') || j.message || body; } catch { /* not JSON */ }
   const e = new Error(`Sarvam HTTP ${res.status}: ${String(msg).slice(0, 300)}`);
   e.status = res.status;
-  if (res.status === 401 || res.status === 403) e.hint = 'Your Sarvam API key looks invalid. Get one at dashboard.sarvam.ai → Key Management, and paste it in Settings → Voice.';
-  else if (res.status === 429) e.hint = 'Sarvam rate limit or credit limit reached. Wait a minute, or check your plan at dashboard.sarvam.ai.';
+  if (res.status === 401 || res.status === 403) e.hint = 'Your Sarvam API key looks invalid. Get one at indus.sarvam.ai (the Sarvam developer dashboard), and paste it in Settings → Voice.';
+  else if (res.status === 429) e.hint = 'Sarvam rate limit or credit limit reached. Wait a minute, or check your plan at indus.sarvam.ai.';
   else if (res.status === 404 && /voice/i.test(msg)) e.hint = 'That voice no longer exists. Create your voice again in Settings → Voice.';
   return e;
 }

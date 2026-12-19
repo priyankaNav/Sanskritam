@@ -1,9 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Sanskritam — Learn Sanskrit",
-  "short_name": "Sanskrit",
-  "version": "1.6.4",
-  "description": "Bite-sized, game-like Sanskrit lessons, plus: select any text on a web page and translate it to Sanskrit with Gemini or a local Ollama model.",
+  "short_name": "Sanskritam",
+  "version": "1.7.0",
+  "description": "Learn Sanskrit with short lessons, and translate any sentence on the web to Sanskrit, read aloud in your own cloned voice.",
+  "homepage_url": "https://github.com/priyankaNav/Sanskritam",
+  "minimum_chrome_version": "116",
   "action": {
     "default_title": "Open Sanskritam (side panel)",
     "default_icon": {
