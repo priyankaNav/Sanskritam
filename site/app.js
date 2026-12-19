@@ -57,3 +57,11 @@ document.addEventListener('click', (e) => {
   audio.addEventListener('ended', () => { if (audio === mine) stop(); });
   audio.play().catch(() => { if (audio === mine) stop(); });
 });
+
+// The top bar gets a rule and a whisper shadow once the page scrolls.
+const topBar = document.getElementById('top');
+if (topBar) {
+  const onScroll = () => topBar.classList.toggle('scrolled', scrollY > 8);
+  onScroll();
+  addEventListener('scroll', onScroll, { passive: true });
+}
