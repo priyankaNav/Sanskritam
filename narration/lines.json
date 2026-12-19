@@ -1,0 +1,19 @@
+{
+  "language": "en-IN",
+  "lines": [
+    { "id": "intro_1",    "text": "Hi! I built Sanskritam, a Chrome extension for learning Sanskrit." },
+    { "id": "intro_2",    "text": "And now, it can speak Sanskrit in your own voice, cloned with Sarvam AI." },
+    { "id": "select_1",   "text": "Select any sentence on a web page, and click the Sanskrit button." },
+    { "id": "retry_1",    "text": "The side panel opens, and the reply streams in from Gemini." },
+    { "id": "retry_2",    "text": "Every reply must match a JSON schema. In this demo, I forced the first reply to fail." },
+    { "id": "retry_3",    "text": "The extension catches it, retries once with the errors, and the second reply passes." },
+    { "id": "autoread_1", "text": "As soon as the translation arrives, the audio for the sentence and every word is prepared." },
+    { "id": "autoread_2", "text": "And the sentence is read aloud automatically, in my cloned voice." },
+    { "id": "words_1",    "text": "Every word is ready before you tap it, so it plays instantly, with no extra calls to Sarvam." },
+    { "id": "howvoice_1", "text": "To set it up, you record a fifteen second clip in Settings." },
+    { "id": "howvoice_2", "text": "Sarvam's instant voice cloning turns it into your voice, and every translation is read aloud in it." },
+    { "id": "learn_1",    "text": "There's also a Duolingo style course, in the Learn tab." },
+    { "id": "learn_2",    "text": "In the lessons, you can record yourself, and Gemini scores your pronunciation." },
+    { "id": "outro_1",    "text": "Learn Sanskrit, in your own voice. Thanks for watching!" }
+  ]
+}

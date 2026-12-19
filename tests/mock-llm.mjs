@@ -58,6 +58,10 @@ export function startMock(port = 0) {
     res.end(JSON.stringify({ done: true, prompt_eval_count: 210, eval_count: 95 }) + '\n'); return;
   }
   // Sarvam AI voice cloning (multipart form bodies).
+  if (req.url === '/voices' && req.method === 'GET') {
+    if (req.headers['api-subscription-key'] !== 'sarvam-test') { res.writeHead(403); res.end('{"error":{"message":"Invalid API key"}}'); return; }
+    res.end(JSON.stringify({ voices: [{ voice_id: 'voice_mock_1', name: 'Sanskritam - my voice' }] })); return;
+  }
   if (req.url === '/voices/create' || req.url === '/voices/clone' || req.url.startsWith('/voices/delete/')) {
     if (req.headers['api-subscription-key'] !== 'sarvam-test') { res.writeHead(403); res.end('{"error":{"message":"Invalid API key"}}'); return; }
     if (req.url.startsWith('/voices/delete/')) { res.end('{"ok":true}'); return; }
